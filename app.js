@@ -515,10 +515,16 @@ const GAMES = [
   { id: 'taboo', engine: 'words', taboo: true, name: 'Taboo', cat: 'all', theme: 'act', icon: 'nose', blurb: 'Describe the word without the banned words.', bank: () => ({ Taboo: D.taboo }) },
   QA('riddles', D.riddles, x => ({ q: 'Riddle', big: x[0], a: x[1] }), { name: 'Riddles', cat: 'all', theme: 'anime', icon: 'card', blurb: 'Brain teasers anyone can solve.', nodiff: true }),
   { id: 'scatt', engine: 'scatt', name: 'Scattergories', cat: 'all', theme: 'karaoke', icon: 'board', blurb: 'One letter, six categories, 90 seconds.' },
+  // Phone games (everyone on their phones)
+  { id: 'quip', engine: 'quip', name: 'Quip Clash', cat: 'phone', theme: 'karaoke', icon: 'mic', blurb: 'Write the funniest answer. Everyone votes.' },
+  { id: 'drawg', engine: 'drawg', name: 'Draw & Guess', cat: 'phone', theme: 'emoji', icon: 'slides', blurb: 'Draw on your phone. Fake out the guessers.' },
+  { id: 'imposter', engine: 'imposter', name: 'Secret Imposter', cat: 'phone', theme: 'horror', icon: 'eye', blurb: 'Everyone knows the word but one. Find the faker.' },
+  { id: 'meter', engine: 'meter', name: 'Family Meter', cat: 'phone', theme: 'party', icon: 'scale', blurb: 'Rate it 1-10. Guess the family average.' },
   { id: 'grudge', engine: 'grudge', name: 'Grudge Match', cat: 'social', theme: 'grudge', icon: 'swords', blurb: 'Skie vs Khai\'l. First to 3. Settle it.', duel: ['S','H'] }
 ];
 const CATS = [
   { id: 'all', name: 'All-Around', icon: 'star', blurb: 'Fair for everybody, great for parties' },
+  { id: 'phone', name: 'Phone Games', icon: 'phone', blurb: 'Everyone plays on their own phone' },
   { id: 'connect', name: 'Connections', icon: 'reel', blurb: 'Find what links them' },
   { id: 'trivia', name: 'Trivia', icon: 'board', blurb: 'Jeopardy, NBA, horror, Sims and more' },
   { id: 'guess', name: 'Guessing Games', icon: 'note', blurb: 'Songs, emojis, plots, charades' },
@@ -1187,6 +1193,126 @@ function liarCtl(G) {
   return '<button class="btn main" data-a="next">Next ▶</button>';
 }
 
+
+// ============ PHONE-ONLY GAMES ============
+const needPhones = G => phonesOn() ? '' : '<div class="q">Everyone needs their phone for this one!</div><p class="note">Scan the QR code on the home screen, or go to the site on your phone and tap "Join on my phone". Then come back here.</p>' + (RCODE ? '<div class="rbox" style="margin-top:1em">' + '<div class="qr">' + qrSVG(SITE + '#join=' + RCODE) + '</div><div><b>Join code</b><em>' + RCODE + '</em></div></div>' : '');
+const phoneIds = () => Object.keys(PH.pl).filter(inMatch);
+const pick1 = (key, list) => PRACTICE ? rnd(list.length) : pickIdx(key, list, false);
+
+// ---- Quip Clash ----
+ENG.quip = {
+  init(G) { this.next(G); },
+  next(G) { G = G || window.__G; const L = D.quips, i = pick1('quip', L); G.st = { n: (G.st.n || 0) + 1, q: PRACTICE ? 'Practice prompt ' + ((G.st.n || 0) + 1) : L[i], ph: 'write' }; G.inp = phonesOn() ? newInp('text', { prompt: G.st.q, phone: { max: 60 } }) : null; },
+  vote(G) { const a = G.inp; if (!a) return; const opts = shuffle(Object.entries(a.ans).map(([pid, t]) => ({ id: 'q' + pid, t: String(t), by: pid }))); if (opts.length < 2) return toast('Need at least 2 answers'); G.st.opts = opts; G.st.ph = 'vote'; G.inp = newInp('vote', { prompt: 'Vote for the funniest!', sub: G.st.q, opts }); sfx.reveal(); },
+  reveal(G) {
+    const a = G.inp; if (!a || a.scored) return; a.scored = true; a.open = false; G.st.ph = 'done';
+    const tally = {}; G.st.opts.forEach(o => tally[o.id] = []); Object.entries(a.ans).forEach(([pid, v]) => (tally[v] = tally[v] || []).push(pid));
+    const voters = Object.keys(a.ans).length;
+    G.st.opts.forEach(o => { const n = tally[o.id].length; o.votes = tally[o.id]; let pts = n; if (n && voters > 1 && n === voters - (a.ans[o.by] != null ? 1 : 0) && n >= 2) { pts += 2; o.sweep = true; } o.pts = pts; if (pts) awardQuiet(sideOf(o.by), pts); });
+    G.st.opts.sort((x, y) => y.votes.length - x.votes.length); roundDone(); sfx.fanfare();
+    const best = G.st.opts[0]; if (best && best.sweep) setTimeout(() => announce('CLEAN SWEEP!', P(best.by).name), 300);
+    a.result = pid => { const o = G.st.opts.find(x => x.by === pid); return o ? (o.pts ? '+' + o.pts + ' points!' : 'No votes this time') : 'Look at the TV!'; };
+  },
+  view(G) {
+    const st = G.st, np = needPhones(G); if (np) return np;
+    let h = '<div class="meta"><span class="tag">Round ' + st.n + '</span></div><div class="q">' + esc(st.q) + '</div>';
+    if (st.ph === 'write') return h + '<p class="note">Write the funniest answer on your phone!</p>';
+    return h + '<div class="lopts">' + st.opts.map((o, i) => '<div class="lopt' + (st.ph === 'done' && i === 0 && o.votes.length ? ' real' : '') + '"><span class="n">' + 'ABCDEFGHIJ'[i] + '</span><b>' + esc(o.t) + '</b>' + (st.ph === 'done' ? '<span class="who">' + esc(P(o.by).name) + (o.pts ? ' +' + o.pts : '') + (o.sweep ? ' SWEEP!' : '') + '</span><span class="votes">' + o.votes.map(p => av(P(p), '1.5em')).join('') + '</span>' : '') + '</div>').join('') + '</div>';
+  },
+  controls(G) { const st = G.st; if (!phonesOn()) return ''; if (st.ph === 'write') return '<button class="btn main" data-a="qvote">Time to vote' + (allIn(G.inp) ? ' ▶' : ' now') + '</button><button class="btn sm" data-a="next">New prompt</button>'; if (st.ph === 'vote') return '<button class="btn main" data-a="qrev">Show results' + (allIn(G.inp) ? ' ▶' : ' now') + '</button>'; return '<button class="btn main" data-a="next">' + (roundsLeft() <= 0 ? 'See who won ▶' : 'Next round ▶') + '</button>'; }
+};
+
+// ---- Draw & Guess ----
+ENG.drawg = {
+  init(G) { this.next(G); },
+  next(G) {
+    G = G || window.__G; const ids = phoneIds(); const n = (G.st.n || 0) + 1;
+    const artist = ids.length ? ids[(n - 1) % ids.length] : null, L = D.drawPrompts, i = pick1('drawg', L);
+    G.st = { n, artist, word: PRACTICE ? 'Practice drawing ' + n : L[i], ph: 'draw', strokes: null };
+    G.inp = artist ? newInp('draw', { only: [artist], phone: { word: G.st.word, secs: 75 }, onAns: (pid, v) => { G.st.strokes = v; this.guess(G); render(); } }) : null;
+    if (artist) startTimer(75, () => { if (G.st.ph === 'draw') { toast('Time\'s up! Showing what they drew'); G.st.strokes = G.st.strokes || []; this.guess(G); } });
+  },
+  guess(G) { stopTimer(); G.st.ph = 'guess'; G.inp = newInp('text', { prompt: 'What is this a drawing of?', phone: { max: 40 }, only: phoneIds().filter(p => p !== G.st.artist) }); sfx.reveal(); },
+  vote(G) {
+    const a = G.inp, truth = normAns(G.st.word), opts = []; G.st.auto = [];
+    Object.entries(a.ans).forEach(([pid, t]) => { if (normAns(t) === truth) G.st.auto.push(pid); else if (!opts.some(o => normAns(o.t) === normAns(t))) opts.push({ id: 'g' + pid, t: String(t), by: pid }); });
+    opts.push({ id: 'truth', t: G.st.word, by: null }); G.st.opts = shuffle(opts); G.st.ph = 'vote';
+    G.inp = newInp('vote', { prompt: 'Which one is the REAL title?', opts: G.st.opts, only: phoneIds().filter(p => p !== G.st.artist) }); sfx.reveal();
+  },
+  reveal(G) {
+    const a = G.inp; if (!a || a.scored) return; a.scored = true; a.open = false; G.st.ph = 'done';
+    const tally = {}; G.st.opts.forEach(o => tally[o.id] = []); Object.entries(a.ans).forEach(([pid, v]) => (tally[v] = tally[v] || []).push(pid));
+    const pts = {}, add = (pid, n) => { const s = sideOf(pid); if (s) pts[s] = (pts[s] || 0) + n; };
+    G.st.auto.forEach(pid => { add(pid, 2); add(G.st.artist, 1); });
+    (tally.truth || []).forEach(pid => { add(pid, 2); add(G.st.artist, 1); });
+    G.st.opts.forEach(o => { o.votes = tally[o.id] || []; if (o.by) o.votes.forEach(() => add(o.by, 1)); });
+    Object.entries(pts).forEach(([s, n]) => awardQuiet(s, n)); G.st.pts = pts; roundDone(); sfx.fanfare();
+    a.result = pid => { const s = sideOf(pid); return pts[s] ? '+' + pts[s] + ' points!' : 'No points this time'; };
+  },
+  view(G) {
+    const st = G.st, np = needPhones(G); if (np) return np;
+    if (st.ph === 'draw') return turnBanner(sideById(sideOf(st.artist)), 'Drawing on their phone...') + '<div class="q">' + esc(P(st.artist).name) + ' is drawing!</div><p class="note">No peeking at their phone.</p>';
+    let h = '<div class="dwrap">' + drawSVG(st.strokes, 'min(52vh,30em)') + '<div class="dside">';
+    if (st.ph === 'guess') h += '<div class="q qs">What is it?</div><p class="note">Type your guess on your phone. A good fake can fool people too!</p>';
+    else h += '<div class="lopts">' + st.opts.map((o, i) => '<div class="lopt' + (st.ph === 'done' && !o.by ? ' real' : '') + '"><span class="n">' + 'ABCDEFGHIJ'[i] + '</span><b>' + esc(o.t) + '</b>' + (st.ph === 'done' ? '<span class="who">' + (o.by ? esc(P(o.by).name) : 'REAL') + '</span><span class="votes">' + o.votes.map(p => av(P(p), '1.4em')).join('') + '</span>' : '') + '</div>').join('') + '</div>' + (st.ph === 'done' && st.auto.length ? '<p class="note">' + st.auto.map(x => esc(P(x).name)).join(', ') + ' guessed it exactly! +2</p>' : '');
+    return h + '</div></div><p class="mut" style="font-size:.8em">Drawn by ' + esc(P(st.artist).name) + '</p>';
+  },
+  controls(G) { const st = G.st; if (!phonesOn()) return ''; if (st.ph === 'draw') return '<button class="btn sm" data-a="dgskip">Skip (show what they have)</button><button class="btn sm" data-a="next">Different artist</button>'; if (st.ph === 'guess') return '<button class="btn main" data-a="dgvote">Time to vote' + (allIn(G.inp) ? ' ▶' : ' now') + '</button>'; if (st.ph === 'vote') return '<button class="btn main" data-a="dgrev">Reveal' + (allIn(G.inp) ? ' ▶' : ' now') + '</button>'; return '<button class="btn main" data-a="next">' + (roundsLeft() <= 0 ? 'See who won ▶' : 'Next artist ▶') + '</button>'; },
+  noTimerBtns: true
+};
+
+// ---- Secret Imposter ----
+ENG.imposter = {
+  init(G) { this.next(G); },
+  next(G) {
+    G = G || window.__G; const ids = phoneIds(), set = D.imposter[rnd(D.imposter.length)];
+    G.st = { n: (G.st.n || 0) + 1, cat: set.c, word: PRACTICE ? 'Practice word' : set.w[rnd(set.w.length)], imp: ids.length ? ids[rnd(ids.length)] : null, order: shuffle(ids), ph: 'clues' };
+    G.inp = null;
+  },
+  privateFor(G, pid) { const st = G.st; if (st.ph !== 'clues' || !st.imp || !phoneIds().includes(pid)) return null; return pid === st.imp ? { k: 'secret', title: 'You are the IMPOSTER 🤫', word: '???', sub: 'The category is ' + st.cat + '. Blend in!' } : { k: 'secret', title: 'The secret word (' + st.cat + '):', word: st.word, sub: 'Give a one-word hint. Don\'t make it too easy!' }; },
+  vote(G) { const st = G.st; st.ph = 'vote'; G.inp = newInp('choice', { prompt: 'Who is the Imposter?', phone: { opts: st.order.map(p => P(p).name) } }); sfx.reveal(); },
+  reveal(G) {
+    const st = G.st, a = G.inp; if (!a || a.scored) return; a.scored = true; a.open = false; st.ph = 'done';
+    const cnt = {}; Object.values(a.ans).forEach(v => cnt[v] = (cnt[v] || 0) + 1);
+    const top = Math.max(0, ...Object.values(cnt)), leaders = Object.keys(cnt).filter(k => cnt[k] === top), impName = P(st.imp).name;
+    st.caught = leaders.length === 1 && leaders[0] === impName; st.cnt = cnt;
+    if (st.caught) { st.order.filter(p => p !== st.imp).forEach(p => awardQuiet(sideOf(p), 1)); sfx.fanfare(); announce('CAUGHT!', impName + ' was the Imposter'); }
+    else { awardQuiet(sideOf(st.imp), 2); sfx.sad(); announce('GOT AWAY!', impName + ' was the Imposter'); }
+    roundDone(); a.result = pid => pid === st.imp ? (st.caught ? 'They caught you!' : 'You got away! +2') : (st.caught ? 'Caught them! +1' : 'The Imposter got away...');
+  },
+  view(G) {
+    const st = G.st, np = needPhones(G); if (np) return np;
+    if (st.ph === 'clues') return '<div class="meta"><span class="tag">Round ' + st.n + '</span><span class="tag">Category: ' + esc(st.cat) + '</span></div><div class="q">Check your phone!</div><p class="note">Everyone has the secret word except the Imposter. Go in this order and each say ONE hint word:</p><div class="order">' + st.order.map((p, i) => '<span>' + (i + 1) + av(P(p), '2em') + esc(P(p).name) + '</span>').join('') + '</div><p class="note">You can go around twice if nobody\'s sure yet.</p>';
+    if (st.ph === 'vote') return '<div class="q">Who is the Imposter?</div><p class="note">Vote on your phone!</p>';
+    return '<div class="q">' + (st.caught ? 'CAUGHT!' : 'They got away!') + '</div><div class="buzzbn" style="--c:' + P(st.imp).color + '">' + av(P(st.imp), '2.4em') + '<b>' + esc(P(st.imp).name) + ' was the Imposter</b></div><div class="ans">The word was: ' + esc(st.word) + '</div>' +
+      '<div class="tally">' + st.order.map(p => { const n = st.cnt[P(p).name] || 0; return '<div class="trow"><b>' + esc(P(p).name) + '</b><div class="tbar"><i style="width:' + (n / Math.max(1, ...Object.values(st.cnt)) * 100) + '%"></i></div><span>' + n + ' vote' + (n === 1 ? '' : 's') + '</span></div>'; }).join('') + '</div>' + (st.stole ? '<p class="note">' + esc(P(st.imp).name) + ' guessed the word and stole +2!</p>' : '');
+  },
+  controls(G) { const st = G.st; if (!phonesOn()) return ''; if (st.ph === 'clues') return '<button class="btn main" data-a="ivote">Time to vote ▶</button><button class="btn sm" data-a="next">New word</button>'; if (st.ph === 'vote') return '<button class="btn main" data-a="irev">Reveal' + (allIn(G.inp) ? ' ▶' : ' now') + '</button>'; return (st.caught && !st.stole ? '<button class="btn alt" data-a="isteal">' + esc(P(st.imp).name) + ' guessed the word (+2)</button>' : '') + '<button class="btn main" data-a="next">' + (roundsLeft() <= 0 ? 'See who won ▶' : 'Next round ▶') + '</button>'; }
+};
+
+// ---- Family Meter ----
+ENG.meter = {
+  init(G) { this.next(G); },
+  next(G) { G = G || window.__G; const L = D.meter, i = pick1('meter', L); G.st = { n: (G.st.n || 0) + 1, q: PRACTICE ? 'Practice question ' + ((G.st.n || 0) + 1) : L[i], ph: 'rate' }; G.inp = phonesOn() ? newInp('slider', { prompt: G.st.q, sub: 'Your honest rating', phone: { min: 1, max: 10, lo: '1 = not at all', hi: '10 = totally' } }) : null; },
+  guess(G) { const st = G.st; st.rates = Object.assign({}, G.inp.ans); if (!Object.keys(st.rates).length) return toast('Nobody rated yet'); st.avg = Math.round(Object.values(st.rates).reduce((x, y) => x + +y, 0) / Object.values(st.rates).length * 10) / 10; st.ph = 'guess'; G.inp = newInp('slider', { prompt: 'Guess the family\'s AVERAGE', sub: st.q, phone: { min: 1, max: 10, lo: '1', hi: '10' } }); sfx.reveal(); },
+  reveal(G) {
+    const st = G.st, a = G.inp; if (!a || a.scored) return; a.scored = true; a.open = false; st.ph = 'done';
+    st.guesses = Object.entries(a.ans).map(([pid, v]) => [pid, +v, Math.abs(+v - st.avg)]).sort((x, y) => x[2] - y[2]);
+    const d = [...new Set(st.guesses.map(x => x[2]))];
+    st.guesses.forEach(g => { g[3] = g[2] === d[0] ? 2 : g[2] === d[1] ? 1 : 0; if (g[3]) awardQuiet(sideOf(g[0]), g[3]); });
+    roundDone(); sfx.fanfare(); a.result = pid => { const g = st.guesses.find(x => x[0] === pid); return g && g[3] ? '+' + g[3] + ' points!' : 'Not quite'; };
+  },
+  view(G) {
+    const st = G.st, np = needPhones(G); if (np) return np;
+    let h = '<div class="meta"><span class="tag">Round ' + st.n + '</span></div><div class="q">' + esc(st.q) + '</div>';
+    if (st.ph === 'rate') return h + '<p class="note">Rate it 1 to 10 on your phone. Be honest, nobody sees it yet.</p>';
+    if (st.ph === 'guess') return h + '<p class="note">Everyone rated it. Now guess the family\'s average!</p>';
+    const scale = '<div class="meterb">' + [1,2,3,4,5,6,7,8,9,10].map(k => '<div><span>' + Object.entries(st.rates).filter(([p, v]) => +v === k).map(([p]) => av(P(p), '1.6em')).join('') + '</span><b>' + k + '</b></div>').join('') + '<i style="left:' + ((st.avg - 1) / 9 * 100) + '%"><em>' + st.avg + '</em></i></div>';
+    return h + scale + '<p class="note">Family average: <b>' + st.avg + '</b></p><div class="glist">' + st.guesses.map(g => '<span class="' + (g[3] ? 'w' : '') + '">' + av(P(g[0]), '1.5em') + esc(P(g[0]).name) + ' guessed <b>' + g[1] + '</b>' + (g[3] ? ' +' + g[3] : '') + '</span>').join('') + '</div>';
+  },
+  controls(G) { const st = G.st; if (!phonesOn()) return ''; if (st.ph === 'rate') return '<button class="btn main" data-a="mguess">Next: guess the average' + (allIn(G.inp) ? ' ▶' : '') + '</button><button class="btn sm" data-a="next">New question</button>'; if (st.ph === 'guess') return '<button class="btn main" data-a="mrev">Reveal' + (allIn(G.inp) ? ' ▶' : ' now') + '</button>'; return '<button class="btn main" data-a="next">' + (roundsLeft() <= 0 ? 'See who won ▶' : 'Next ▶') + '</button>'; }
+};
+
 // ---- Rank It ----
 ENG.rank = {
   init(G) { this.next(G); },
@@ -1558,6 +1684,16 @@ function act(a, v, el) {
       award(sid, e.pts ? e.pts(G) : 1); if (e.reveal && !(G.st.rev)) e.reveal(G); return render(); }
     case 'bwrong': { const inp = G && G.inp; if (!inp || !inp.buzz.length) break; inp.out.push(inp.buzz.shift()); sfx.buzz(); if (inpWho(inp).every(x => inp.out.includes(x))) toast('Everybody missed it!'); break; }
     case 'lshow': liarShow(G); break;
+    case 'qvote': e.vote(G); break;
+    case 'qrev': e.reveal(G); break;
+    case 'dgskip': G.st.strokes = G.st.strokes || []; e.guess(G); break;
+    case 'dgvote': e.vote(G); break;
+    case 'dgrev': e.reveal(G); break;
+    case 'ivote': e.vote(G); break;
+    case 'irev': e.reveal(G); break;
+    case 'isteal': if (G.st.imp && !G.st.stole) { G.st.stole = true; award(sideOf(G.st.imp), 2); } return;
+    case 'mguess': e.guess(G); break;
+    case 'mrev': e.reveal(G); break;
     case 'ptally': { const inp = G.inp; if (!inp) break; inp.open = false; G.st.tally = true; roundDone(); sfx.reveal();
       if (G.g.id === 'twotruths') { const hot = G.st.card.hot, lie = inp.ans[hot]; inp.lie = lie; if (lie) { const right = Object.entries(inp.ans).filter(([pid, v]) => pid !== hot && v === lie).map(([pid]) => pid); right.forEach(pid => awardQuiet(sideOf(pid), 1)); if (!right.length) { awardQuiet(sideOf(hot), 2); inp.ttnote = P(hot).name + ' fooled everyone! +2'; } else inp.ttnote = right.map(x => P(x).name).join(', ') + ' caught it! +1'; } else inp.ttnote = P(hot).name + ' didn\'t pick on their phone.'; }
       if (G.g.whoknows) G.st.rev = true; break; }
@@ -1747,7 +1883,7 @@ const HACT = {
 
 // ============ PARTY MODE ============
 function feudReady() { return D.feud.filter((q, qi) => Object.keys(S.feud[qi] || {}).length >= 2).length >= 2; }
-const PARTY_IDS = () => GAMES.filter(g => HOW(g.id).party && (g.id !== 'feud' || feudReady())).map(g => g.id);
+const PARTY_IDS = () => GAMES.filter(g => HOW(g.id).party && (g.id !== 'feud' || feudReady()) && (!HOW(g.id).phones || phonesOn())).map(g => g.id);
 const EXTRA_EV = [
   { id: 'starrain', name: 'Star Shower!', blurb: 'Stars fall from the sky. Everyone gets one!', w: 6 },
   { id: 'tax', name: 'Star Tax', blurb: 'Whoever has the most stars pays one to the bank.', w: 5 },
