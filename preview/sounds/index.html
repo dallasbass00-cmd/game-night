@@ -118,8 +118,8 @@ async function play(btn, o, cap) {
   if (cur !== btn) return;
   const it = BUF[k], s = A.createBufferSource(), g = A.createGain(), t = A.currentTime, v = it.gain * +vol.value;
   s.buffer = it.buf; g.gain.value = v;
-  if (cap && it.buf.duration - it.start > cap) { g.gain.setValueAtTime(v, t + cap - .8); g.gain.linearRampToValueAtTime(.0001, t + cap); s.stop(t + cap + .05); }
   s.connect(g); g.connect(A.destination); s.onended = () => { if (srcNode === s) stop(); }; srcNode = s; btn.textContent = '■'; s.start(t, it.start);
+  if (cap && it.buf.duration - it.start > cap) { g.gain.setValueAtTime(v, t + cap - .8); g.gain.linearRampToValueAtTime(.0001, t + cap); s.stop(t + cap + .05); }
 }
 list.innerHTML = SITS.map((s, si) => '<div class="sit"><h2>' + s.t + '</h2><div class="when">' + s.w + '</div>' + s.o.map((o, oi) =>
   '<div class="opt' + (o.pick ? ' pick' : '') + (o.old ? ' old' : '') + '"><button class="play" data-s="' + si + '" data-o="' + oi + '">▶</button><div><div class="nm">' + o.n +

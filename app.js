@@ -328,8 +328,8 @@ function crowd(kind) {
   src.buffer = it.buf; const v = it.gain * (CROWD_VOL[kind] || .8) * (s.cv == null ? 1 : s.cv); g.gain.value = v;
   // long recordings get faded out so they never drag on
   const maxLen = { correct: 3.2, aww: 3.2, ooh: 3.2, gasp: 2.5, laugh: 4 }[kind];
-  if (maxLen && it.buf.duration - it.start > maxLen) { g.gain.setValueAtTime(v, t + maxLen - .8); g.gain.linearRampToValueAtTime(.0001, t + maxLen); src.stop(t + maxLen + .05); }
   src.connect(g); g.connect(FXG || AC.destination); src.start(t, it.start);
+  if (maxLen && it.buf.duration - it.start > maxLen) { g.gain.setValueAtTime(v, t + maxLen - .8); g.gain.linearRampToValueAtTime(.0001, t + maxLen); src.stop(t + maxLen + .05); }
 }
 // old crowd reactions made in code (kept so the "Old" crowd style still works)
 function crowdSynth(kind) {
