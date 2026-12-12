@@ -34,7 +34,7 @@ Hep Cats, Monkeys Spinning Monkeys, Carefree, Pixel Peeker Polka (faster), Fluff
 
 The old made-in-code songs (Game Show Groove, Disco Party, and the rest) were written in code for this site.
 
-## Crowd sounds streamed from Freesound (not saved in the repo yet)
+## Crowd sounds from Freesound (sounds/crowd/fs/, Freesound HQ previews, a few trimmed)
 | Use | Source | Author | License |
 |---|---|---|---|
 | Right answer cheer, wrong answer "let down", new leader "ooh", gasps, laughs, applause | GameSoundCon 2024 Walla Session (MS-MKH435 mic set), sounds 764149-764219, https://freesound.org/people/ShangusBurger/packs/42102/ | ShangusBurger (Shane Vincent and the GSC24 voice cast) | CC0 |

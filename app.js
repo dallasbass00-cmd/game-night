@@ -283,8 +283,8 @@ Object.keys(REC).forEach(k => { FX[k].rec = () => { if (!recPlay(REC[k])) FX[k].
 const STUDIO = { ding: 'show/ding_bell', reveal: 'show/reveal_arp', fanfare: 'show/fanfare_lick', whoosh: 'show/whoosh_air', star: 'show/star_chime' };
 Object.keys(FX).forEach(k => { FX[k].studio = STUDIO[k] ? () => { if (!recPlay(STUDIO[k], .9)) FX[k].show(); } : () => FX[k].show(); });
 // crowd reactions: real recordings. Each situation has a few takes so the same one doesn't repeat back to back.
-// Local files are in sounds/crowd. Freesound files (CC0) stream from Freesound until they are saved into the game.
-const FSU = (id, u) => 'https://cdn.freesound.org/previews/' + String(id).slice(0, 3) + '/' + id + '_' + (u || 11744683) + '-hq.mp3';
+// All files are saved in sounds/crowd (Freesound ones in sounds/crowd/fs), so they work without internet.
+const FSU = id => 'fs/' + id; // Freesound recordings (CC0), saved in sounds/crowd/fs
 const CROWD = {
   correct: [FSU(764165), 'correct_q1', 'correct_q2'],
   aww: [[FSU(764216), 2.6], FSU(764212), FSU(764215)],
@@ -304,7 +304,7 @@ function crowdPrep(buf, off) {
   const c = buf.getChannelData(0), w = Math.floor(buf.sampleRate / 20), rms = [];
   for (let i = 0; i + w <= c.length; i += w) { let q = 0; for (let j = i; j < i + w; j += 4) q += c[j] * c[j]; rms.push(Math.sqrt(q / (w / 4))); }
   const peak = Math.max(...rms, 1e-6), from = Math.floor((off || 0) * 20);
-  let st = rms.findIndex((v, i) => i >= from && v > peak * .06); if (st < 0) st = from;
+  let st = rms.findIndex((v, i) => i >= from && v > peak * .2); if (st < 0) st = from;
   return { buf, start: Math.max(0, st / 20 - .04), gain: Math.min(8, .16 / peak) };
 }
 const cKey = n => Array.isArray(n) ? n[0] + '@' + n[1] : n;

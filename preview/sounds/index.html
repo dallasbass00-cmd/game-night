@@ -24,13 +24,13 @@ footer{color:var(--mut);font-size:.8rem;margin-top:30px}
 </style></head><body><div class="wrap">
 <h1>Crowd and sound <span>picker</span></h1>
 <p class="lead">Press play on each option to compare them. The gold row in each situation is my pick. I can't actually hear sounds, so I picked based on what each recording is, how long it runs, and how loud it gets. Your ears get the final say. The faded row is the old made-in-code crowd the game used before, so you can hear the difference. The game now uses my picks, and you can switch back to the old crowd in Sound settings. Every sound here is a real recording of real people, and every one is free to use (the license is listed under each name).</p>
-<div class="note">Rows marked <b>Freesound</b> stream straight from Freesound.org while you listen. They come from a CC0 crowd recording session from GameSoundCon 2024, made to be given away for free. I can't save those files into the game yet because my workspace isn't allowed to download from <b>cdn.freesound.org</b>. If you add that site to your allowed domains, I'll save the ones you like into the game so they work offline.</div>
+<div class="note">Rows marked <b>Freesound</b> come from Freesound.org, mostly from a CC0 crowd recording session at GameSoundCon 2024 that was made to be given away for free. They are all saved into the site now, so they work even if the internet or Freesound is down.</div>
 <div class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></div>
 <div id="list"></div>
 <footer>Credits: "Free Crowd Cheering Sounds" by Gregor Quendel (CC BY 4.0, opengameart.org/content/free-crowd-cheering-sounds). "Applause" cut by leezh from Yo Frankie! by the Blender Foundation (CC BY 3.0). "Applause in a large hall or church" by expl0it3r (CC0). Freesound rows: GameSoundCon 2024 Walla Session by ShangusBurger (CC0), "Crowd Cheer" by FoolBoyMedia (CC0), "Crowd Cheer.wav" (CC0), and "SSE Vintage Crowds" by craigsmith (CC0).</footer>
 </div>
 <script>
-const FS = (id, user) => 'https://cdn.freesound.org/previews/' + String(id).slice(0, 3) + '/' + id + '_' + user + '-hq.mp3';
+const FS = id => '../../sounds/crowd/fs/' + id + '.mp3';
 const GSC = id => FS(id, 11744683);
 const L = n => '../../sounds/crowd/' + n + '.mp3', K = n => '../../sounds/' + n + '.mp3', S2 = n => '../../sounds/show/' + n + '.mp3';
 const Q = 'Gregor Quendel crowd pack · CC BY 4.0', W = 'Freesound · GameSoundCon 2024 walla · CC0';
@@ -123,7 +123,7 @@ function prep(buf, off) {
   const c = buf.getChannelData(0), w = Math.floor(buf.sampleRate / 20), rms = [];
   for (let i = 0; i + w <= c.length; i += w) { let q = 0; for (let j = i; j < i + w; j += 4) q += c[j] * c[j]; rms.push(Math.sqrt(q / (w / 4))); }
   const peak = Math.max(...rms, 1e-6), from = Math.floor((off || 0) * 20);
-  let st = rms.findIndex((v, i) => i >= from && v > peak * .06); if (st < 0) st = from;
+  let st = rms.findIndex((v, i) => i >= from && v > peak * .2); if (st < 0) st = from;
   return { buf, start: Math.max(0, st / 20 - .04), gain: Math.min(8, .16 / peak) };
 }
 function stop() { try { srcNode && srcNode.stop(); } catch (e) {} srcNode = null; if (cur) cur.classList.remove('on'), cur.textContent = '▶'; cur = null; }
