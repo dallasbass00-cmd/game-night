@@ -284,7 +284,7 @@ Object.keys(REC).forEach(k => { FX[k].rec = () => { if (!recPlay(REC[k])) FX[k].
 const FSU = (id, u) => 'https://cdn.freesound.org/previews/' + String(id).slice(0, 3) + '/' + id + '_' + (u || 11744683) + '-hq.mp3';
 const CROWD = {
   correct: [FSU(764165), 'correct_q1', 'correct_q2'],
-  aww: [FSU(764216), FSU(764217), FSU(764218)],
+  aww: [[FSU(764216), 2.6], FSU(764212), FSU(764215)],
   ooh: [FSU(764162)],
   gasp: [FSU(764210), FSU(764211), FSU(764202)],
   cheer: ['win_q1', 'win_q2', 'win_q3'],
@@ -296,11 +296,21 @@ const CROWD_VOL = { correct: .55, aww: .8, ooh: .85, gasp: .8, cheer: .9, podium
 const CROWDBUF = {}, CROWDLAST = {};
 let crowdAt = 0;
 const crowdUrl = n => /^https?:/.test(n) ? n : 'sounds/crowd/' + n + '.mp3';
+// every recording is level-matched when it loads and starts where the sound starts (no dead air), so a quiet take isn't drowned out by a loud one
+function crowdPrep(buf, off) {
+  const c = buf.getChannelData(0), w = Math.floor(buf.sampleRate / 20), rms = [];
+  for (let i = 0; i + w <= c.length; i += w) { let q = 0; for (let j = i; j < i + w; j += 4) q += c[j] * c[j]; rms.push(Math.sqrt(q / (w / 4))); }
+  const peak = Math.max(...rms, 1e-6), from = Math.floor((off || 0) * 20);
+  let st = rms.findIndex((v, i) => i >= from && v > peak * .06); if (st < 0) st = from;
+  return { buf, start: Math.max(0, st / 20 - .04), gain: Math.min(8, .16 / peak) };
+}
+const cKey = n => Array.isArray(n) ? n[0] + '@' + n[1] : n;
 function crowdLoad() {
   if (!AC) return;
   Object.values(CROWD).flat().forEach(n => {
-    if (CROWDBUF[n]) return; CROWDBUF[n] = 'loading';
-    fetch(crowdUrl(n)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => AC.decodeAudioData(b)).then(buf => CROWDBUF[n] = buf).catch(() => { CROWDBUF[n] = null; });
+    const k = cKey(n), url = Array.isArray(n) ? n[0] : n, off = Array.isArray(n) ? n[1] : 0;
+    if (CROWDBUF[k]) return; CROWDBUF[k] = 'loading';
+    fetch(crowdUrl(url)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => AC.decodeAudioData(b)).then(buf => CROWDBUF[k] = crowdPrep(buf, off)).catch(() => { CROWDBUF[k] = null; });
   });
 }
 function crowd(kind) {
@@ -309,17 +319,17 @@ function crowd(kind) {
   if (s.crowdStyle === 'old') return crowdSynth(kind === 'podium' ? 'cheer' : kind === 'correct' ? 'applause' : kind);
   // a quick "right answer" cheer never stacks on top of another crowd sound
   if (kind === 'correct' && AC.currentTime - crowdAt < 2.5) return;
-  const takes = (CROWD[kind] || []).filter(n => CROWDBUF[n] && CROWDBUF[n] !== 'loading');
+  const takes = (CROWD[kind] || []).map(cKey).filter(k => CROWDBUF[k] && CROWDBUF[k] !== 'loading');
   if (!takes.length) { crowdLoad(); return; } // not loaded yet (or offline): stay quiet instead of playing a robot noise
   let pick = takes[rnd(takes.length)];
   if (takes.length > 1 && pick === CROWDLAST[kind]) pick = takes[(takes.indexOf(pick) + 1) % takes.length];
   CROWDLAST[kind] = pick; crowdAt = AC.currentTime;
-  const src = AC.createBufferSource(), g = AC.createGain(), buf = CROWDBUF[pick];
-  src.buffer = buf; g.gain.value = (CROWD_VOL[kind] || .8) * (s.cv == null ? 1 : s.cv);
+  const it = CROWDBUF[pick], src = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime;
+  src.buffer = it.buf; const v = it.gain * (CROWD_VOL[kind] || .8) * (s.cv == null ? 1 : s.cv); g.gain.value = v;
   // long recordings get faded out so they never drag on
-  const maxLen = { correct: 3.2, aww: 3.5, ooh: 3, gasp: 2.5, laugh: 4 }[kind];
-  if (maxLen && buf.duration > maxLen) { const t = AC.currentTime; g.gain.setValueAtTime(g.gain.value, t + maxLen - .8); g.gain.linearRampToValueAtTime(.0001, t + maxLen); src.stop(t + maxLen + .05); }
-  src.connect(g); g.connect(FXG || AC.destination); src.start();
+  const maxLen = { correct: 3.2, aww: 3.2, ooh: 3.2, gasp: 2.5, laugh: 4 }[kind];
+  if (maxLen && it.buf.duration - it.start > maxLen) { g.gain.setValueAtTime(v, t + maxLen - .8); g.gain.linearRampToValueAtTime(.0001, t + maxLen); src.stop(t + maxLen + .05); }
+  src.connect(g); g.connect(FXG || AC.destination); src.start(t, it.start);
 }
 // old crowd reactions made in code (kept so the "Old" crowd style still works)
 function crowdSynth(kind) {
@@ -2778,7 +2788,7 @@ app.addEventListener('click', ev => {
 });
 app.addEventListener('input', ev => { if (ROLE !== 'player') return; const t = ev.target; if (t.dataset.draft) PDRAFT[t.dataset.draft] = t.value; if (t.id === 'sli') { const o = $('#slv'); if (o) o.textContent = t.value; } });
 
-window.__gnTest = { ph: () => PH.pl, armed: () => armed, snap: () => snapshot(), showRemote: d => { ROLE = 'remote'; R = d; renderRemote(); }, finish: () => finishMatch(), act: (a, v) => act(a, v), unlock: () => unlockAudio(), crowd: k => { crowdAt = 0; crowd(k); }, cbuf: () => Object.entries(CROWDBUF).map(([k, v]) => k.split('/').pop() + ':' + (v && v.duration ? v.duration.toFixed(1) : String(v))).join(' '), snd: () => SND(), mus: () => ({ track: MUS.track, src: MUS.el ? MUS.el.src.split('/').pop() : null, paused: MUS.el ? MUS.el.paused : null }), go: (v, t) => { V = v; SNDTAB = t; render(); } };
+window.__gnTest = { ph: () => PH.pl, armed: () => armed, snap: () => snapshot(), showRemote: d => { ROLE = 'remote'; R = d; renderRemote(); }, finish: () => finishMatch(), act: (a, v) => act(a, v), unlock: () => unlockAudio(), crowd: k => { crowdAt = 0; crowd(k); }, cbuf: () => Object.entries(CROWDBUF).map(([k, v]) => k.split('/').pop() + ':' + (v && v.buf ? v.buf.duration.toFixed(1) + '/' + v.start.toFixed(2) + '/x' + v.gain.toFixed(2) : String(v))).join(' '), snd: () => SND(), mus: () => ({ track: MUS.track, src: MUS.el ? MUS.el.src.split('/').pop() : null, paused: MUS.el ? MUS.el.paused : null }), go: (v, t) => { V = v; SNDTAB = t; render(); } };
 // ============ start ============
 function splash() {
   const o = document.createElement('div'); o.className = 'splash';
