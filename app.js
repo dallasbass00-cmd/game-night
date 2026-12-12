@@ -685,16 +685,17 @@ function photoFile(f) {
 function renderSound() {
   D.applyTheme('music');
   const s = SND(), trk = (key, off) => '<div class="trk">' + PICKABLE.concat(off ? ['off'] : []).map(t => '<span class="chipb' + (s[key] === t ? ' on' : '') + '"><button data-a="sndset" data-v="' + key + ':' + t + '">' + (t === 'off' ? 'No music' : esc(TRACKS[t].name)) + '</button>' + (t === 'off' ? '' : '<button data-a="sndprev" data-v="' + t + '" aria-label="Preview">' + (MUS.preview === t ? '■' : '▶') + '</button>') + '</span>').join('') + '</div>';
-  app.innerHTML = topBar('Sound settings', true) + '<div class="stage top0"><div class="setup sndset">' +
+  const tb = (k, t) => '<button class="' + (SNDTAB === k ? 'on' : '') + '" data-a="sndtab" data-v="' + k + '">' + t + '</button>', T = k => SNDTAB === k;
+  app.innerHTML = topBar('Sound settings', true, '<div class="seg htabs">' + tb('music', 'Music') + tb('fx', 'Sound effects') + tb('crowd', 'Crowd') + '</div>') + '<div class="stage top0"><div class="setup sndset">' +
     '<div class="row"><b>Music</b><div class="seg"><button class="' + (S.music ? 'on' : '') + '" data-a="music">On</button><button class="' + (S.music ? '' : 'on') + '" data-a="music">Off</button></div>' +
     '<label class="vol">Music volume <input type="range" min="0" max="1" step=".05" data-snd="mv" value="' + s.mv + '"></label><label class="vol">Sound effects volume <input type="range" min="0" max="1" step=".05" data-snd="sv" value="' + s.sv + '"></label></div>' +
-    '<div><h3>Music on the menus</h3>' + trk('menu', true) + '</div><div><h3>Music in Party Mode</h3>' + trk('party') + '</div><div><h3>Music during games</h3><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Plays quieter so you can hear each other. It turns off by itself in the song games.</p>' + trk('game', true) + '</div>' +
-    '<div><h3>Sound effects</h3><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Tap a style to hear it and pick it.</p><div class="fxrows">' + Object.keys(FX).map(k => '<div class="fxr"><b>' + FX_NAMES[k] + '</b><div class="seg">' + Object.keys(FX_STYLES).map(st => '<button class="' + (s.fx[k] === st ? 'on' : '') + '" data-a="fxset" data-v="' + k + ':' + st + '">' + FX_STYLES[st] + '</button>').join('') + '</div></div>').join('') + '</div></div>' +
-    '<div class="row"><b>Crowd reactions</b><div class="seg"><button class="' + (s.crowd !== false ? 'on' : '') + '" data-a="crowdset" data-v="1">On</button><button class="' + (s.crowd === false ? 'on' : '') + '" data-a="crowdset" data-v="0">Off</button></div>' + ['cheer','applause','ooh','aww','gasp'].map(k => '<button class="btn sm" data-a="crowdtry" data-v="' + k + '">▶ ' + k + '</button>').join('') + '</div>' +
+    (T('music') ? '<div><h3>Music on the menus</h3>' + trk('menu', true) + '</div><div><h3>Music in Party Mode</h3>' + trk('party') + '</div><div><h3>Music during games</h3><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Plays quieter so you can hear each other. It turns off by itself in the song games.</p>' + trk('game', true) + '</div>' : '') +
+    (T('fx') ? '<div><h3>Sound effects</h3><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Tap a style to hear it and pick it.</p><div class="fxrows">' + Object.keys(FX).map(k => '<div class="fxr"><b>' + FX_NAMES[k] + '</b><div class="seg">' + Object.keys(FX_STYLES).map(st => '<button class="' + (s.fx[k] === st ? 'on' : '') + '" data-a="fxset" data-v="' + k + ':' + st + '">' + FX_STYLES[st] + '</button>').join('') + '</div></div>').join('') + '</div></div>' : '') +
+    (T('crowd') ? '<div class="row"><b>Crowd reactions</b><div class="seg"><button class="' + (s.crowd !== false ? 'on' : '') + '" data-a="crowdset" data-v="1">On</button><button class="' + (s.crowd === false ? 'on' : '') + '" data-a="crowdset" data-v="0">Off</button></div>' + ['cheer','applause','ooh','aww','gasp'].map(k => '<button class="btn sm" data-a="crowdtry" data-v="' + k + '">▶ ' + k + '</button>').join('') + '</div><p class="mut" style="font-size:.8em">Cheers when someone wins, an "ooh" for a new leader, "aww" for a miss, and a gasp for sudden death.</p>' : '') +
     '<div class="row"><button class="btn sm" data-a="fxall" data-v="rec">Make everything Recorded</button><button class="btn sm" data-a="fxall" data-v="arcade">Make everything Arcade</button><button class="btn sm" data-a="fxall" data-v="show">Make everything Game show</button><button class="btn sm" data-a="sndreset">Back to the defaults</button></div>' +
     '</div></div>';
 }
-let prevT = 0;
+let prevT = 0, SNDTAB = 'music';
 
 // ---------- award bar ----------
 function awardBar(opts) {
@@ -1648,6 +1649,7 @@ function act(a, v, el) {
     case 'sndprev': unlockAudio(); clearTimeout(prevT); MUS.preview = MUS.preview === v ? null : v; MUS.track = undefined; if (MUS.preview) prevT = setTimeout(() => { MUS.preview = null; MUS.track = undefined; musSync(); render(); }, 12000); break;
     case 'fxset': { const [k, st] = v.split(':'); SND().fx[k] = st; save(); unlockAudio(); playFx(k); break; }
     case 'fxall': Object.keys(FX).forEach(k => SND().fx[k] = v); save(); unlockAudio(); playFx('fanfare'); break;
+    case 'sndtab': SNDTAB = v; break;
     case 'crowdset': SND().crowd = v === '1'; save(); break;
     case 'crowdtry': unlockAudio(); crowd(v); return;
     case 'sndreset': S.snd = SND0(); save(); unlockAudio(); FXG.gain.value = S.snd.sv; MUS.track = undefined; break;
