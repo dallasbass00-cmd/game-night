@@ -1,6 +1,6 @@
 # Living Room Live: overnight project progress
 
-Last updated: 2026-12-12 00:30 ET (session 1 working)
+Last updated: 2026-12-12 01:15 ET (session 1 working)
 Status: IN PROGRESS
 
 ## Rules (from Dallas)
@@ -11,6 +11,7 @@ Status: IN PROGRESS
 - Content: Dallas said to just fix weak/repetitive questions myself and tell him how many changed (no details).
 - Free assets only. Track every asset's source and license in CREDITS.md.
 - Sound: try TV game show, modern/clean, and per-game identities. He finds the current "Recorded" sounds robotic. Real recorded music is preferred if good.
+- PRIORITY: crowd sounds (cheers, applause, reactions) sound horrible. Replace with natural, high-quality recordings, different per situation (correct, wrong, big win, celebration, general reactions). Give Dallas previews to compare.
 - Allowed download hosts now include opengameart.org, incompetech.com, freepd.com.
 - Writing for Dallas: no em dashes, no semicolons, no one-sentence paragraphs, plain language.
 - Final report sections A to I are listed in the overnight brief (A assessment, B completed work, C testing, D redesign concepts, E sound, F ideas, G decisions, H walkthrough, I remaining work).
@@ -20,7 +21,7 @@ Status: IN PROGRESS
 
 ## Phases
 - [ ] 1. Audit the current site and code
-- [ ] 2. Full test of every game and feature (practice mode, fake phones in the sandbox, real phones over PeerJS where possible)
+- [x] 2. Full test (sandbox, fake phones: all games with and without phones plus a party run, 0 errors, practice saved nothing. Real iPhone test still needs Dallas.)
 - [ ] 3. Fix high-confidence problems (straight to live, small commits)
 - [ ] 4. Research (party games, design, sound)
 - [ ] 5. Sound design: new sound sets with previews, real music options, CREDITS.md
@@ -30,4 +31,12 @@ Status: IN PROGRESS
 - [ ] 9. Final report (REPORT.md in repo + summary message to Dallas)
 
 ## Where I stopped
-(updated as work happens)
+- CROWD SOUNDS (priority) done, first pass:
+  - New crowd engine in app.js (CROWD table, crowdLoad, crowd(kind)). Situations: correct, aww, ooh, gasp, cheer, podium, applause, laugh. Old synth kept as crowdSynth, selectable in Sound settings > Crowd > Crowd style.
+  - Local recorded clips in sounds/crowd/ (Quendel CC BY 4.0, Blender applause CC BY 3.0, expl0it3r CC0).
+  - aww / ooh / gasp / laugh / short cheer stream from Freesound CDN (GameSoundCon 2024 walla, CC0). Sandbox can't download cdn.freesound.org (403), and moving files through Chrome was blocked by auto mode. ASK DALLAS to allow cdn.freesound.org so the chosen files can be saved into sounds/crowd/.
+  - Preview page: preview/sounds/index.html (compare all options, my picks, old synth).
+  - CREDITS.md created.
+- MUSIC done, first pass: 15 Kevin MacLeod songs (CC BY 4.0) in music/, 96 kbps. Defaults: menu Hep Cats, party Funkorama, games Local Forecast, sudden death Investigations. One-time switch from the old synth songs (S.snd.musv = 2). Old synth songs still selectable. Music tab now has a Where selector so nothing scrolls. FreePD.com has shut down.
+- Full test rerun after crowd + music: 0 errors, practice saved nothing. Pushed to main.
+- NEXT: music research (freepd CC0 / incompetech CC BY), SFX review, then redesign concepts (phase 6), content review, retest, REPORT.md.

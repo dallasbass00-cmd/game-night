@@ -186,6 +186,7 @@ function award(sid, pts) {
   const sd = sideById(to);
   flash((pts > 0 ? '+' : '') + pts + ' ' + (sd ? sd.name : ''), note);
   pts > 0 ? sfx.ding() : sfx.buzz();
+  if (pts > 0) crowd(/STOLE|BLOCKED/.test(note) ? 'gasp' : 'correct');
   if (pts > 0) { M.bump = to; setTimeout(() => { if (M) M.bump = null; }, 900); }
   const after = leaderOf();
   if (pts > 0 && after && before && after !== before && M.sides.length > 1) setTimeout(() => { if (M && V === 'game' && leaderOf() === after) { announce('NEW LEADER!', sideById(after).name); crowd('ooh'); } }, 1100);
@@ -224,8 +225,8 @@ function pickFreeze(sid) {
 
 // ---------- sound ----------
 let AC = null, FXG = null, NOISE = null;
-const SND0 = () => ({ menu: 'groove', party: 'disco', game: 'lofi', mv: .7, sv: .8, fx: { ding: 'classic', buzz: 'classic', tick: 'classic', reveal: 'classic', fanfare: 'classic', whoosh: 'classic', star: 'classic' } });
-const SND = () => { if (!S.snd || !S.snd.fx) S.snd = Object.assign(SND0(), S.snd || {}); S.snd.fx = Object.assign(SND0().fx, S.snd.fx); return S.snd; };
+const SND0 = () => ({ menu: 'r_hep', party: 'r_funk', game: 'r_elevator', sd: 'r_invest', musv: 2, mv: .7, sv: .8, fx: { ding: 'classic', buzz: 'classic', tick: 'classic', reveal: 'classic', fanfare: 'classic', whoosh: 'classic', star: 'classic' } });
+const SND = () => { if (!S.snd || !S.snd.fx) S.snd = Object.assign(SND0(), S.snd || {}); if (S.snd.musv !== 2) Object.assign(S.snd, { menu: 'r_hep', party: 'r_funk', game: 'r_elevator', sd: 'r_invest', musv: 2 }); S.snd.fx = Object.assign(SND0().fx, S.snd.fx); return S.snd; };
 const tone = (f, d, type, vol, when, dest) => {
   if (!AC) return; const t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol || .15, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
@@ -278,9 +279,51 @@ const REC = { ding: 'confirmation_002', buzz: 'error_006', tick: 'tick_001', rev
 function recLoad() { if (!AC) return; Object.values(REC).forEach(n => { if (RECBUF[n]) return; RECBUF[n] = 'loading'; fetch('sounds/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => RECBUF[n] = buf).catch(() => { RECBUF[n] = null; }); }); }
 function recPlay(n, vol) { const b = RECBUF[n]; if (!AC || !b || b === 'loading') return false; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = vol || 1; s.connect(g); g.connect(FXG || AC.destination); s.start(); return true; }
 Object.keys(REC).forEach(k => { FX[k].rec = () => { if (!recPlay(REC[k])) FX[k].classic(); }; });
-// crowd reactions (made in code)
+// crowd reactions: real recordings. Each situation has a few takes so the same one doesn't repeat back to back.
+// Local files are in sounds/crowd. Freesound files (CC0) stream from Freesound until they are saved into the game.
+const FSU = (id, u) => 'https://cdn.freesound.org/previews/' + String(id).slice(0, 3) + '/' + id + '_' + (u || 11744683) + '-hq.mp3';
+const CROWD = {
+  correct: [FSU(764165), 'correct_q1', 'correct_q2'],
+  aww: [FSU(764216), FSU(764217), FSU(764218)],
+  ooh: [FSU(764162)],
+  gasp: [FSU(764210), FSU(764211), FSU(764202)],
+  cheer: ['win_q1', 'win_q2', 'win_q3'],
+  podium: ['podium_q1'],
+  applause: ['correct_clap1', 'correct_clap2'],
+  laugh: [FSU(764168), FSU(764169), FSU(764172)]
+};
+const CROWD_VOL = { correct: .55, aww: .8, ooh: .85, gasp: .8, cheer: .9, podium: .95, applause: .6, laugh: .7 };
+const CROWDBUF = {}, CROWDLAST = {};
+let crowdAt = 0;
+const crowdUrl = n => /^https?:/.test(n) ? n : 'sounds/crowd/' + n + '.mp3';
+function crowdLoad() {
+  if (!AC) return;
+  Object.values(CROWD).flat().forEach(n => {
+    if (CROWDBUF[n]) return; CROWDBUF[n] = 'loading';
+    fetch(crowdUrl(n)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => AC.decodeAudioData(b)).then(buf => CROWDBUF[n] = buf).catch(() => { CROWDBUF[n] = null; });
+  });
+}
 function crowd(kind) {
-  if (!AC || !NOISE || SND().crowd === false) return;
+  const s = SND();
+  if (!AC || s.crowd === false) return;
+  if (s.crowdStyle === 'old') return crowdSynth(kind === 'podium' ? 'cheer' : kind === 'correct' ? 'applause' : kind);
+  // a quick "right answer" cheer never stacks on top of another crowd sound
+  if (kind === 'correct' && AC.currentTime - crowdAt < 2.5) return;
+  const takes = (CROWD[kind] || []).filter(n => CROWDBUF[n] && CROWDBUF[n] !== 'loading');
+  if (!takes.length) { crowdLoad(); return; } // not loaded yet (or offline): stay quiet instead of playing a robot noise
+  let pick = takes[rnd(takes.length)];
+  if (takes.length > 1 && pick === CROWDLAST[kind]) pick = takes[(takes.indexOf(pick) + 1) % takes.length];
+  CROWDLAST[kind] = pick; crowdAt = AC.currentTime;
+  const src = AC.createBufferSource(), g = AC.createGain(), buf = CROWDBUF[pick];
+  src.buffer = buf; g.gain.value = (CROWD_VOL[kind] || .8) * (s.cv == null ? 1 : s.cv);
+  // long recordings get faded out so they never drag on
+  const maxLen = { correct: 3.2, aww: 3.5, ooh: 3, gasp: 2.5, laugh: 4 }[kind];
+  if (maxLen && buf.duration > maxLen) { const t = AC.currentTime; g.gain.setValueAtTime(g.gain.value, t + maxLen - .8); g.gain.linearRampToValueAtTime(.0001, t + maxLen); src.stop(t + maxLen + .05); }
+  src.connect(g); g.connect(FXG || AC.destination); src.start();
+}
+// old crowd reactions made in code (kept so the "Old" crowd style still works)
+function crowdSynth(kind) {
+  if (!AC || !NOISE) return;
   const t0 = AC.currentTime, out = FXG || AC.destination;
   const clap = (t, v) => { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; s.playbackRate.value = .8 + Math.random() * .6; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 1800; f.Q.value = 1.2; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + .06); };
   const voice = (t, dur, f0, f1, v) => { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), f2 = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; s.loop = true; f.type = 'bandpass'; f.Q.value = 6; f.frequency.setValueAtTime(f0, t); f.frequency.linearRampToValueAtTime(f1, t + dur); f2.type = 'lowpass'; f2.frequency.value = 2400; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + dur * .25); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f); f.connect(f2); f2.connect(g); g.connect(out); s.start(t); s.stop(t + dur + .05); };
@@ -314,7 +357,7 @@ function unlockAudio() {
       const comp = AC.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4; comp.connect(AC.destination);
       MUS.g = AC.createGain(); MUS.g.gain.value = 0; MUS.g.connect(comp);
     }
-    AC.resume(); FXG.gain.value = SND().sv; recLoad(); musSync();
+    AC.resume(); FXG.gain.value = SND().sv; recLoad(); crowdLoad(); musSync();
   } catch (e) {}
 }
 
@@ -344,13 +387,19 @@ const TRACKS = {
     kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'xoxoxoxoxoxoxoxo', bass: [0,null,12,null,0,null,12,null,0,null,12,null,0,null,7,null],
     pad: .05, keys: .06, lead: [4,null,4,null,4,null,5,6,null,null,6,null,7,null,null,null, 6,null,5,null,6,null,7,null,8,null,null,null,null,null,null,null], leadWave: 'square', leadVol: .05 }
 };
-const PICKABLE = ['groove','disco','arcade','lofi','funk'];
+// real recorded songs by Kevin MacLeod (incompetech.com), CC BY 4.0, in the music folder
+const RMUS = { r_hep: ['Hep Cats', 'hep_cats'], r_monkeys: ['Monkeys Spinning Monkeys', 'monkeys_spinning_monkeys'], r_carefree: ['Carefree', 'carefree'], r_polka: ['Pixel Peeker Polka', 'pixel_peeker_polka_faster'], r_duck: ['Fluffing a Duck', 'fluffing_a_duck'],
+  r_funk: ['Funkorama', 'funkorama'], r_disco: ['Disco con Tutti', 'disco_con_tutti'], r_chunk: ['Funky Chunk', 'funky_chunk'],
+  r_elevator: ['Local Forecast (elevator)', 'local_forecast_elevator'], r_wall: ['Wallpaper', 'wallpaper'], r_lemon: ['Easy Lemon', 'easy_lemon'], r_bossa: ['Bossa Antigua', 'bossa_antigua'], r_lobby: ['Lobby Time', 'lobby_time'],
+  r_invest: ['Investigations (tense)', 'investigations'], r_snitch: ['Sneaky Snitch (sneaky)', 'sneaky_snitch'] };
+Object.entries(RMUS).forEach(([k, v]) => TRACKS[k] = { name: v[0], file: v[1], real: true });
+const PICKABLE = Object.keys(RMUS).concat(['groove','disco','arcade','lofi','funk']);
 function musTrack() {
   if (MUS.preview) return MUS.preview;
   if (!S.music || ROLE !== 'tv') return null;
   const s = SND();
   if (V === 'game' && G && ['song','whose','charades','karaoke'].includes(G.g.id)) return null; // songs come from the phone
-  if (V === 'sd') return 'tense';
+  if (V === 'sd') return s.sd && TRACKS[s.sd] ? s.sd : 'tense';
   if (V === 'win') return 'win';
   if (V === 'party') { const ph = S.party && S.party.phase; return ph === 'podium' || ph === 'awards' ? 'win' : s.party; }
   if (V === 'game') return s.game === 'off' ? null : s.game;
@@ -363,6 +412,10 @@ function musSync() {
   MUS.g.gain.cancelScheduledValues(t); MUS.g.gain.setTargetAtTime(vol, t, .35);
   if (tr === MUS.track) return;
   MUS.track = tr;
+  const RT = tr && TRACKS[tr] && TRACKS[tr].real;
+  if (!MUS.el) { MUS.el = new Audio(); MUS.el.loop = true; MUS.el.preload = 'auto'; try { AC.createMediaElementSource(MUS.el).connect(MUS.g); } catch (e) {} }
+  if (RT) { const f = 'music/' + TRACKS[tr].file + '.mp3'; if (!MUS.el.src.endsWith(f)) { MUS.el.src = f; MUS.el.currentTime = 0; } MUS.el.volume = .8; MUS.el.play().catch(() => {}); if (MUS.h) { clearInterval(MUS.h); MUS.h = null; } return; }
+  if (MUS.el && !MUS.el.paused) MUS.el.pause();
   if (tr && !MUS.h) { MUS.next = AC.currentTime + .1; MUS.step = 0; MUS.h = setInterval(musTick, 50); }
   else if (tr) MUS.step = 0;
   if (!tr && MUS.h) setTimeout(() => { if (!MUS.track && MUS.h) { clearInterval(MUS.h); MUS.h = null; } }, 1500);
@@ -375,7 +428,7 @@ function musVoice(type, f, t, dur, vol, cutoff, q) {
   node.connect(g); g.connect(MUS.g); o.start(t); o.stop(t + dur + .05);
 }
 function musTick() {
-  if (!AC || !MUS.track) return;
+  if (!AC || !MUS.track || !TRACKS[MUS.track] || TRACKS[MUS.track].real) return;
   const T = TRACKS[MUS.track], sp = 60 / T.bpm / 4;
   while (MUS.next < AC.currentTime + .25) {
     const st = MUS.step % 16, bar = Math.floor(MUS.step / 16) % T.prog.length, ch = T.prog[bar];
@@ -689,13 +742,19 @@ function renderSound() {
   app.innerHTML = topBar('Sound settings', true, '<div class="seg htabs">' + tb('music', 'Music') + tb('fx', 'Sound effects') + tb('crowd', 'Crowd') + '</div>') + '<div class="stage top0"><div class="setup sndset">' +
     '<div class="row"><b>Music</b><div class="seg"><button class="' + (S.music ? 'on' : '') + '" data-a="music">On</button><button class="' + (S.music ? '' : 'on') + '" data-a="music">Off</button></div>' +
     '<label class="vol">Music volume <input type="range" min="0" max="1" step=".05" data-snd="mv" value="' + s.mv + '"></label><label class="vol">Sound effects volume <input type="range" min="0" max="1" step=".05" data-snd="sv" value="' + s.sv + '"></label></div>' +
-    (T('music') ? '<div><h3>Music on the menus</h3>' + trk('menu', true) + '</div><div><h3>Music in Party Mode</h3>' + trk('party') + '</div><div><h3>Music during games</h3><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Plays quieter so you can hear each other. It turns off by itself in the song games.</p>' + trk('game', true) + '</div>' : '') +
+    (T('music') ? '<div class="row"><b>Where</b><div class="seg">' + [['menu','Menus'],['party','Party Mode'],['game','During games'],['sd','Sudden death']].map(m => '<button class="' + (MTAB === m[0] ? 'on' : '') + '" data-a="mtab" data-v="' + m[0] + '">' + m[1] + '</button>').join('') + '</div></div>' +
+      (MTAB === 'game' ? '<p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Plays quieter so you can hear each other. It turns off by itself in the song games.</p>' : '') + trk(MTAB, MTAB === 'menu' || MTAB === 'game') +
+      '<p class="mut" style="font-size:.8em">Real songs are by Kevin MacLeod (incompetech.com), CC BY 4.0. The last five are the old made-in-code songs.</p>' : '') +
     (T('fx') ? '<div><h3>Sound effects</h3><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Tap a style to hear it and pick it.</p><div class="fxrows">' + Object.keys(FX).map(k => '<div class="fxr"><b>' + FX_NAMES[k] + '</b><div class="seg">' + Object.keys(FX_STYLES).map(st => '<button class="' + (s.fx[k] === st ? 'on' : '') + '" data-a="fxset" data-v="' + k + ':' + st + '">' + FX_STYLES[st] + '</button>').join('') + '</div></div>').join('') + '</div></div>' : '') +
-    (T('crowd') ? '<div class="row"><b>Crowd reactions</b><div class="seg"><button class="' + (s.crowd !== false ? 'on' : '') + '" data-a="crowdset" data-v="1">On</button><button class="' + (s.crowd === false ? 'on' : '') + '" data-a="crowdset" data-v="0">Off</button></div>' + ['cheer','applause','ooh','aww','gasp'].map(k => '<button class="btn sm" data-a="crowdtry" data-v="' + k + '">▶ ' + k + '</button>').join('') + '</div><p class="mut" style="font-size:.8em">Cheers when someone wins, an "ooh" for a new leader, "aww" for a miss, and a gasp for sudden death.</p>' : '') +
+    (T('crowd') ? '<div class="row"><b>Crowd reactions</b><div class="seg"><button class="' + (s.crowd !== false ? 'on' : '') + '" data-a="crowdset" data-v="1">On</button><button class="' + (s.crowd === false ? 'on' : '') + '" data-a="crowdset" data-v="0">Off</button></div></div>' +
+      '<div class="row"><b>Crowd style</b><div class="seg"><button class="' + (s.crowdStyle !== 'old' ? 'on' : '') + '" data-a="crowdstyle" data-v="rec">Real crowd (new)</button><button class="' + (s.crowdStyle === 'old' ? 'on' : '') + '" data-a="crowdstyle" data-v="old">Old (made in code)</button></div></div>' +
+      '<div class="row"><b>Crowd volume</b><input type="range" min="0" max="1.5" step="0.05" value="' + (s.cv == null ? 1 : s.cv) + '" data-snd="cv" style="width:220px"></div>' +
+      '<div class="row">' + [['correct','Right answer'],['aww','Wrong answer'],['ooh','New leader'],['gasp','Steal / sudden death'],['laugh','Funny reveal'],['cheer','Winner'],['podium','Podium']].map(k => '<button class="btn sm" data-a="crowdtry" data-v="' + k[0] + '">▶ ' + k[1] + '</button>').join('') + '</div>' +
+      '<p class="mut" style="font-size:.8em">Real recorded crowds. Each moment has its own reaction, and most have a few takes so they don\'t repeat. Credits are in CREDITS.md.</p>' : '') +
     '<div class="row"><button class="btn sm" data-a="fxall" data-v="rec">Make everything Recorded</button><button class="btn sm" data-a="fxall" data-v="arcade">Make everything Arcade</button><button class="btn sm" data-a="fxall" data-v="show">Make everything Game show</button><button class="btn sm" data-a="sndreset">Back to the defaults</button></div>' +
     '</div></div>';
 }
-let prevT = 0, SNDTAB = 'music';
+let prevT = 0, SNDTAB = 'music', MTAB = 'menu';
 
 // ---------- award bar ----------
 function awardBar(opts) {
@@ -1650,8 +1709,10 @@ function act(a, v, el) {
     case 'fxset': { const [k, st] = v.split(':'); SND().fx[k] = st; save(); unlockAudio(); playFx(k); break; }
     case 'fxall': Object.keys(FX).forEach(k => SND().fx[k] = v); save(); unlockAudio(); playFx('fanfare'); break;
     case 'sndtab': SNDTAB = v; break;
+    case 'mtab': MTAB = v; break;
     case 'crowdset': SND().crowd = v === '1'; save(); break;
-    case 'crowdtry': unlockAudio(); crowd(v); return;
+    case 'crowdtry': unlockAudio(); crowdAt = 0; crowd(v); return;
+    case 'crowdstyle': SND().crowdStyle = v; save(); break;
     case 'sndreset': S.snd = SND0(); save(); unlockAudio(); FXG.gain.value = S.snd.sv; MUS.track = undefined; break;
     case 'mode': S.mode = v; save(); break;
     case 'resetused': S.used = {}; save(); toast('All questions are fresh again'); break;
@@ -1710,10 +1771,10 @@ function act(a, v, el) {
     case 'bwrong': { const inp = G && G.inp; if (!inp || !inp.buzz.length) break; inp.out.push(inp.buzz.shift()); sfx.buzz(); crowd('aww'); if (inpWho(inp).every(x => inp.out.includes(x))) toast('Everybody missed it!'); break; }
     case 'lshow': liarShow(G); break;
     case 'qvote': e.vote(G); break;
-    case 'qrev': e.reveal(G); break;
+    case 'qrev': e.reveal(G); setTimeout(() => crowd('laugh'), 400); break;
     case 'dgskip': G.st.strokes = G.st.strokes || []; e.guess(G); break;
     case 'dgvote': e.vote(G); break;
-    case 'dgrev': e.reveal(G); break;
+    case 'dgrev': e.reveal(G); setTimeout(() => crowd('laugh'), 400); break;
     case 'ivote': e.vote(G); break;
     case 'irev': e.reveal(G); break;
     case 'isteal': if (G.st.imp && !G.st.stole) { G.st.stole = true; award(sideOf(G.st.imp), 2); } return;
@@ -2230,7 +2291,7 @@ const PACT = {
   pafter: () => partyAfterGame()
 };
 function podiumShow() {
-  sfx.drum(28); setTimeout(() => crowd('cheer'), 3000);
+  sfx.drum(28); setTimeout(() => crowd('podium'), 3000);
   setTimeout(() => { sfx.boom(); confetti(260); const w = partyWinners(); if (w.length === 1 && pside(w[0]).members.length === 1) sfx.jingle(P(pside(w[0]).members[0]).jingle || 0); else sfx.fanfare(); announce('PARTY CHAMPION!', w.map(id => pside(id).name).join(' & ')); }, 2900);
 }
 
@@ -2717,7 +2778,7 @@ app.addEventListener('click', ev => {
 });
 app.addEventListener('input', ev => { if (ROLE !== 'player') return; const t = ev.target; if (t.dataset.draft) PDRAFT[t.dataset.draft] = t.value; if (t.id === 'sli') { const o = $('#slv'); if (o) o.textContent = t.value; } });
 
-window.__gnTest = { ph: () => PH.pl, armed: () => armed, snap: () => snapshot(), showRemote: d => { ROLE = 'remote'; R = d; renderRemote(); }, finish: () => finishMatch(), act: (a, v) => act(a, v) };
+window.__gnTest = { ph: () => PH.pl, armed: () => armed, snap: () => snapshot(), showRemote: d => { ROLE = 'remote'; R = d; renderRemote(); }, finish: () => finishMatch(), act: (a, v) => act(a, v), unlock: () => unlockAudio(), crowd: k => { crowdAt = 0; crowd(k); }, cbuf: () => Object.entries(CROWDBUF).map(([k, v]) => k.split('/').pop() + ':' + (v && v.duration ? v.duration.toFixed(1) : String(v))).join(' '), snd: () => SND(), mus: () => ({ track: MUS.track, src: MUS.el ? MUS.el.src.split('/').pop() : null, paused: MUS.el ? MUS.el.paused : null }), go: (v, t) => { V = v; SNDTAB = t; render(); } };
 // ============ start ============
 function splash() {
   const o = document.createElement('div'); o.className = 'splash';

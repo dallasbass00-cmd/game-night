@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Living Room Live · Crowd sound picker</title>
+<style>
+:root{--bg:#120a24;--card:#1e1238;--ink:#fff6e6;--mut:#b9a9d9;--gold:#ffcf4a;--pink:#ff4fa3;--teal:#33e1c8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#3a1d6e,var(--bg));color:var(--ink);font:16px/1.45 system-ui,Segoe UI,Roboto,sans-serif;padding:28px 18px 80px}
+h1{margin:0 0 6px;font-size:2rem;letter-spacing:.5px}h1 span{color:var(--gold)}
+.lead{color:var(--mut);max-width:880px;margin:0 0 22px}
+.wrap{max-width:1100px;margin:auto}
+.sit{background:var(--card);border-radius:18px;padding:18px 18px 10px;margin:18px 0;border:1px solid #ffffff14;box-shadow:0 10px 30px #0006}
+.sit h2{margin:0 0 2px;font-size:1.3rem}.sit .when{color:var(--mut);font-size:.9rem;margin-bottom:10px}
+.opt{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:12px;margin:6px 0;background:#ffffff08}
+.opt.pick{background:linear-gradient(90deg,#ffcf4a22,#ffffff08);outline:2px solid #ffcf4a88}
+.opt.old{opacity:.75}
+button.play{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--pink);color:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #a32566}
+button.play:active{transform:translateY(2px);box-shadow:0 2px 0 #a32566}
+button.play.on{background:var(--teal);box-shadow:0 4px 0 #168c7b}
+.nm{font-weight:650}.src{color:var(--mut);font-size:.82rem}
+.tag{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.tag.p{background:var(--gold);color:#2a1700}.tag.s{background:#33e1c833;color:var(--teal)}.tag.o{background:#ffffff22;color:#ddd}
+.note{background:#33e1c814;border:1px solid #33e1c855;border-radius:14px;padding:12px 14px;color:#d8fff8;font-size:.92rem}
+.vol{display:flex;gap:10px;align-items:center;margin:12px 0 0;color:var(--mut);font-size:.9rem}
+footer{color:var(--mut);font-size:.8rem;margin-top:30px}
+</style></head><body><div class="wrap">
+<h1>Crowd sound <span>picker</span></h1>
+<p class="lead">Press play on each option to compare them. The gold row in each situation is my pick. I can't actually hear sounds, so I picked based on what each recording is, how long it runs, and how loud it gets. Your ears get the final say. The faded row is the old made-in-code crowd the game used before, so you can hear the difference. The game now uses my picks, and you can switch back to the old crowd in Sound settings. Every sound here is a real recording of real people, and every one is free to use (the license is listed under each name).</p>
+<div class="note">Rows marked <b>Freesound</b> stream straight from Freesound.org while you listen. They come from a CC0 crowd recording session from GameSoundCon 2024, made to be given away for free. I can't save those files into the game yet because my workspace isn't allowed to download from <b>cdn.freesound.org</b>. If you add that site to your allowed domains, I'll save the ones you like into the game so they work offline.</div>
+<div class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></div>
+<div id="list"></div>
+<footer>Credits: "Free Crowd Cheering Sounds" by Gregor Quendel (CC BY 4.0, opengameart.org/content/free-crowd-cheering-sounds). "Applause" cut by leezh from Yo Frankie! by the Blender Foundation (CC BY 3.0). "Applause in a large hall or church" by expl0it3r (CC0). Freesound rows: GameSoundCon 2024 Walla Session by ShangusBurger (CC0), "Crowd Cheer" by FoolBoyMedia (CC0), "Crowd Cheer.wav" (CC0), and "SSE Vintage Crowds" by craigsmith (CC0).</footer>
+</div>
+<script>
+const FS = (id, user) => 'https://cdn.freesound.org/previews/' + String(id).slice(0, 3) + '/' + id + '_' + user + '-hq.mp3';
+const GSC = id => FS(id, 11744683);
+const L = n => '../../sounds/crowd/' + n + '.mp3';
+const Q = 'Gregor Quendel crowd pack · CC BY 4.0', W = 'Freesound · GameSoundCon 2024 walla · CC0';
+const SITS = [
+  { t: 'Right answer', w: 'A quick, happy reaction when someone gets points. It should be short so it doesn’t get annoying after the 20th question.', o: [
+    { n: 'Old: made-in-code cheer', old: 'cheer' },
+    { n: 'Short affirmative cheer', u: GSC(764165), s: W, fs: 1, pick: 1 },
+    { n: 'Soft cheering burst', u: L('correct_q1'), s: Q },
+    { n: 'Soft cheering burst 2', u: L('correct_q2'), s: Q },
+    { n: 'Quick applause', u: L('correct_clap1'), s: 'Yo Frankie! applause (Blender Foundation) · CC BY 3.0' },
+    { n: 'Hall applause', u: L('correct_clap2'), s: 'expl0it3r · CC0' } ] },
+  { t: 'Wrong answer / miss', w: 'When someone buzzes in wrong or misses. A friendly "awww", not a mean one.', o: [
+    { n: 'Old: made-in-code aww', old: 'aww' },
+    { n: 'Excitement builds, then lets down', u: GSC(764216), s: W, fs: 1, pick: 1 },
+    { n: 'Lets down, then recovers', u: GSC(764217), s: W, fs: 1 },
+    { n: 'Lets down, then recovers 2', u: GSC(764218), s: W, fs: 1 },
+    { n: 'Crowd sigh of disappointment', u: GSC(764215), s: W, fs: 1 },
+    { n: 'Crowd groan', u: GSC(764212), s: W, fs: 1 } ] },
+  { t: 'New leader', w: 'Someone just took first place. An impressed "ooooh!"', o: [
+    { n: 'Old: made-in-code ooh', old: 'ooh' },
+    { n: 'Big crowd "ooh!" (unison surprise)', u: GSC(764162), s: W, fs: 1, pick: 1 },
+    { n: 'Surprise that turns into cheering', u: GSC(764163), s: W, fs: 1 },
+    { n: 'Rhythmic cheering burst', u: L('leader_q1'), s: Q },
+    { n: 'Cheering with chatter', u: L('leader_q2'), s: Q },
+    { n: 'Strong short cheer', u: L('leader_q3'), s: Q } ] },
+  { t: 'Sudden death / big shock', w: 'A tie that goes to sudden death, a steal, or a shield blocking a steal. A sharp gasp.', o: [
+    { n: 'Old: made-in-code gasp', old: 'gasp' },
+    { n: 'Voiced gasp', u: GSC(764210), s: W, fs: 1, pick: 1 },
+    { n: 'Voiced gasp 2', u: GSC(764211), s: W, fs: 1 },
+    { n: 'Quick gasp', u: GSC(764202), s: W, fs: 1 },
+    { n: 'Gasp that turns into gossip', u: GSC(764200), s: W, fs: 1 },
+    { n: 'Shocked whispering', u: GSC(764199), s: W, fs: 1 } ] },
+  { t: 'Game winner', w: 'Plays on the winner screen with the confetti. Big and loud.', o: [
+    { n: 'Old: made-in-code cheer', old: 'cheer' },
+    { n: 'Strong cheering', u: L('win_q1'), s: Q, pick: 1 },
+    { n: 'Strong cheering with chants', u: L('win_q2'), s: Q },
+    { n: 'Strong cheering 3', u: L('win_q3'), s: Q },
+    { n: 'Loud applause, cheering, whistling', u: GSC(764150), s: W, fs: 1 },
+    { n: 'Stadium-style crowd cheer', u: FS(397434, 4019029), s: 'Freesound · FoolBoyMedia · CC0', fs: 1 } ] },
+  { t: 'Podium / end of the night', w: 'The final podium after a full Party Mode night. The biggest celebration of all.', o: [
+    { n: 'Old: made-in-code cheer', old: 'cheer' },
+    { n: 'Long strong cheering', u: L('podium_q1'), s: Q, pick: 1 },
+    { n: 'Applause that slowly dies down', u: GSC(764149), s: W, fs: 1 },
+    { n: 'Applause, cheers, whistles (and a dog)', u: GSC(764151), s: W, fs: 1 },
+    { n: 'Small crowd cheering three times', u: FS(324892, 2104797), s: 'Freesound · CC0', fs: 1 } ] },
+  { t: 'Funny moment (new idea)', w: 'For when a funny answer is revealed in Quiplash-style games or Draw & Guess. This isn’t in the game yet.', o: [
+    { n: 'Crowd laughing', u: GSC(764168), s: W, fs: 1, pick: 1 },
+    { n: 'Crowd laughing 2', u: GSC(764169), s: W, fs: 1 },
+    { n: 'Small laugh', u: GSC(764172), s: W, fs: 1 },
+    { n: 'Crowd giggling', u: GSC(764166), s: W, fs: 1 },
+    { n: 'Hearty laugh', u: GSC(764177), s: W, fs: 1 } ] },
+  { t: 'Kids cheering (fun extra)', w: 'Real kids yelling. Could be a fun swap for the winner sound since the family has younger players.', o: [
+    { n: 'Kids yelling "yeah!"', u: FS(675108, 2524442), s: 'Freesound · craigsmith · CC0', fs: 1, pick: 1 },
+    { n: 'Kids cheering at a game', u: FS(675109, 2524442), s: 'Freesound · craigsmith · CC0', fs: 1 },
+    { n: 'Kids reacting to a ball game', u: FS(675107, 2524442), s: 'Freesound · craigsmith · CC0', fs: 1 } ] }
+];
+let AC, NOISE, cur = null;
+function ac() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); NOISE = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const c = NOISE.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; } AC.resume(); return AC; }
+const rnd = n => Math.floor(Math.random() * n);
+function oldCrowd(kind) { // the exact made-in-code crowd the game uses now
+  const A = ac(), t0 = A.currentTime, out = A.createGain(); out.gain.value = +vol.value; out.connect(A.destination);
+  const clap = (t, v) => { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = NOISE; s.playbackRate.value = .8 + Math.random() * .6; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 1800; f.Q.value = 1.2; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + .06); };
+  const voice = (t, dur, f0, f1, v) => { const s = A.createBufferSource(), f = A.createBiquadFilter(), f2 = A.createBiquadFilter(), g = A.createGain(); s.buffer = NOISE; s.loop = true; f.type = 'bandpass'; f.Q.value = 6; f.frequency.setValueAtTime(f0, t); f.frequency.linearRampToValueAtTime(f1, t + dur); f2.type = 'lowpass'; f2.frequency.value = 2400; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + dur * .25); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f); f.connect(f2); f2.connect(g); g.connect(out); s.start(t); s.stop(t + dur + .05); };
+  if (kind === 'cheer') { for (let i = 0; i < 182; i++) { const t = t0 + Math.random() * 2.6; clap(t, (.12 + Math.random() * .12) * (1 - (t - t0) / 2.6)); } for (let i = 0; i < 6; i++) voice(t0 + Math.random() * .3, 1.2 + Math.random() * .8, 500 + rnd(300), 900 + rnd(500), .25); }
+  if (kind === 'ooh') for (let i = 0; i < 5; i++) voice(t0 + Math.random() * .1, 1.1, 380 + rnd(120), 520 + rnd(120), .22);
+  if (kind === 'aww') for (let i = 0; i < 5; i++) voice(t0 + Math.random() * .1, 1.2, 700 + rnd(150), 380 + rnd(80), .22);
+  if (kind === 'gasp') for (let i = 0; i < 6; i++) voice(t0 + Math.random() * .06, .45, 1600 + rnd(400), 2400 + rnd(400), .2);
+}
+const audio = new Audio(); audio.preload = 'auto';
+function stop() { audio.pause(); if (cur) cur.classList.remove('on'), cur.textContent = '▶'; cur = null; }
+audio.onended = stop; audio.onerror = () => { if (cur) { cur.textContent = '!'; cur.title = 'Could not load this sound'; cur.classList.remove('on'); cur = null; } };
+function play(btn, o) {
+  const same = cur === btn; stop(); if (same) return;
+  if (o.old) { oldCrowd(o.old); btn.textContent = '▶'; return; }
+  cur = btn; btn.classList.add('on'); btn.textContent = '■'; audio.src = o.u; audio.volume = +vol.value; audio.currentTime = 0; audio.play().catch(() => audio.onerror());
+}
+vol.oninput = () => audio.volume = +vol.value;
+list.innerHTML = SITS.map((s, si) => '<div class="sit"><h2>' + s.t + '</h2><div class="when">' + s.w + '</div>' + s.o.map((o, oi) =>
+  '<div class="opt' + (o.pick ? ' pick' : '') + (o.old ? ' old' : '') + '"><button class="play" data-s="' + si + '" data-o="' + oi + '">▶</button><div><div class="nm">' + o.n +
+  (o.pick ? '<span class="tag p">MY PICK</span>' : '') + (o.old ? '<span class="tag o">OLD</span>' : '') + (o.fs ? '<span class="tag s">Freesound</span>' : '') +
+  '</div><div class="src">' + (o.old ? 'Made with code (the one you said sounds bad)' : o.s) + '</div></div></div>').join('') + '</div>').join('');
+list.onclick = e => { const b = e.target.closest('button.play'); if (b) play(b, SITS[b.dataset.s].o[b.dataset.o]); };
+</script></body></html>
