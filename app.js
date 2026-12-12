@@ -605,7 +605,9 @@ const gameById = id => GAMES.find(g => g.id === id);
 let V = 'home', VC = null, G = null, ROLE = 'tv', timer = null, HT = null, W = null, SDI = null, EP = null, HALL = 'board';
 
 const SCR = {}; let scrKey = null;
+const LOOKS = [['current', 'Current'], ['prime', 'Prime Time'], ['table', 'Tabletop'], ['stream', 'Streamline']];
 function render() {
+  if (ROLE !== 'player') D.look = S.look && S.look !== 'current' ? S.look : null;
   if (ROLE === 'player') return renderPlayer();
   const st0 = app.querySelector('.stage, .remote'); if (st0 && scrKey) SCR[scrKey] = st0.scrollTop;
   if (ROLE === 'remote') { renderRemote(); const r = app.querySelector('.remote'); if (r && SCR.remote) r.scrollTop = SCR.remote; scrKey = 'remote'; return; }
@@ -692,7 +694,8 @@ function renderSetup() {
       '<div class="row"><b>Saved teams</b>' + S.teamPresets.map((pr, i) => '<span class="chipb"><button data-a="tpload" data-v="' + i + '">' + esc(pr.name) + '</button><button data-a="tpdel" data-v="' + i + '" aria-label="Delete">x</button></span>').join('') +
       '<input id="tpname" maxlength="24" placeholder="Name these teams" style="padding:.3em .7em;border-radius:.6em;border:0;width:12em"><button class="btn sm" data-a="tpsave">Save teams</button></div>';
   }
-  if (STAB === 'settings') h += '<div class="row"><b>Phones</b><div class="seg"><button class="' + (S.phones !== false ? 'on' : '') + '" data-a="phones" data-v="1">Use phones</button><button class="' + (S.phones === false ? 'on' : '') + '" data-a="phones" data-v="0">Phones off</button></div><span class="mut" style="font-size:.75em">When phones are on, games use them for buzzing, voting, and typing.</span></div>' +
+  if (STAB === 'settings') h += '<div class="row"><b>Look</b><div class="seg">' + LOOKS.map(l => '<button class="' + ((S.look || 'current') === l[0] ? 'on' : '') + '" data-a="look" data-v="' + l[0] + '">' + l[1] + '</button>').join('') + '</div><span class="mut" style="font-size:.75em">Changes how the whole site looks, on the TV and on phones.</span></div>' +
+    '<div class="row"><b>Phones</b><div class="seg"><button class="' + (S.phones !== false ? 'on' : '') + '" data-a="phones" data-v="1">Use phones</button><button class="' + (S.phones === false ? 'on' : '') + '" data-a="phones" data-v="0">Phones off</button></div><span class="mut" style="font-size:.75em">When phones are on, games use them for buzzing, voting, and typing.</span></div>' +
     '<div class="row"><b>Difficulty</b><div class="seg">' + [['mix','Mix'],[1,'Easy'],[2,'Medium'],[3,'Hard']].map(d => '<button class="' + (S.diff == d[0] ? 'on' : '') + '" data-a="diff" data-v="' + d[0] + '">' + d[1] + '</button>').join('') + '</div>' +
     '<b style="margin-left:1em">Music</b><div class="seg"><button class="' + (S.music ? 'on' : '') + '" data-a="music">On</button><button class="' + (S.music ? '' : 'on') + '" data-a="music">Off</button></div><button class="btn sm" data-a="sound">' + IC.note + ' Sound settings</button></div>' +
     '<div class="row"><b>Screen size</b><div class="seg">' + [[.8,'Small'],[.9,'Medium'],[1,'Normal'],[1.15,'Big'],[1.3,'Huge']].map(z => '<button class="' + (Math.abs((S.zoom || 1) - z[0]) < .01 ? 'on' : '') + '" data-a="zoom" data-v="' + z[0] + '">' + z[1] + '</button>').join('') + '</div><span class="mut" style="font-size:.75em">Makes everything bigger or smaller on this screen.</span></div>' +
@@ -1751,6 +1754,7 @@ function act(a, v, el) {
     case 'fxall': Object.keys(FX).forEach(k => SND().fx[k] = v); save(); unlockAudio(); playFx('fanfare'); break;
     case 'sndtab': SNDTAB = v; break;
     case 'mtab': MTAB = v; break;
+    case 'look': S.look = v; save(); break;
     case 'prpack': S.prPack = v; if (!PRACTICE) save(); break;
     case 'gameauto': SND().gameAuto = v === '1'; save(); break;
     case 'crowdset': SND().crowd = v === '1'; save(); break;
@@ -2645,7 +2649,7 @@ function pushPhones(force) {
 // the TV decides what each phone shows
 function phoneState(pid) {
   const me = { id: pid }, sd = M ? M.sides.find(s => s.members.includes(pid)) : null;
-  const st = { me, score: sd ? mScore(sd.id) : null, side: sd ? sd.name : null, game: G ? G.g.name : null, prog: M ? progressText() : '', party: null, pw: null, view: { k: 'idle' } };
+  const st = { look: S.look || 'current', me, score: sd ? mScore(sd.id) : null, side: sd ? sd.name : null, game: G ? G.g.name : null, prog: M ? progressText() : '', party: null, pw: null, view: { k: 'idle' } };
   if (S.party) { const ps = S.party.sides.find(s => s.members.includes(pid)); if (ps) st.party = { stars: S.party.stars[ps.id] || 0, rank: standing().findIndex(x => x.id === ps.id) + 1, of: S.party.sides.length }; }
   if (M && sd) { const w = pw(sd.id); st.pw = PWK().filter(k => (w[k] || 0) > 0 || armed[k] === sd.id).map(k => ({ k, n: w[k] || 0, on: armed[k] === sd.id, name: D.powerups[k].name, short: D.powerups[k].short })); st.frozen = armed.frozen === sd.id; st.targets = M.sides.filter(s => s.id !== sd.id).map(s => ({ id: s.id, name: s.name })); }
   const cs = curSide(); if (cs) st.turn = { name: sname(cs), mine: cs.members.includes(pid) };
@@ -2763,8 +2767,9 @@ let PSV = null, PME = null, PDRAFT = {}, PLAST = '';
 const REACTS = ['😂','🔥','😱','👏','💀','🤯','😤','🥶','❤️','👀'];
 function plSend(d) { if (room) room.emit('pl', d); }
 function renderPlayer(force) {
+  D.look = PSV && PSV.look && PSV.look !== 'current' ? PSV.look : null;
   D.applyTheme('party'); document.body.style.overflow = 'auto';
-  const v = PSV && PSV.view, sig = v ? v.k + ':' + (v.qid || '') + ':' + (v.done ? 1 : 0) + ':' + (v.state || '') + ':' + (v.msg || '') + ':' + (v.word || '') + ':' + JSON.stringify(v.opts || '') + ':' + JSON.stringify(PSV.pw || '') + ':' + (PSV.score) + ':' + JSON.stringify(PSV.turn || '') + ':' + JSON.stringify(PSV.party || '') : 'none';
+  const v = PSV && PSV.view, sig = (PSV && PSV.look || '') + '|' + (v ? v.k + ':' + (v.qid || '') + ':' + (v.done ? 1 : 0) + ':' + (v.state || '') + ':' + (v.msg || '') + ':' + (v.word || '') + ':' + JSON.stringify(v.opts || '') + ':' + JSON.stringify(PSV.pw || '') + ':' + (PSV.score) + ':' + JSON.stringify(PSV.turn || '') + ':' + JSON.stringify(PSV.party || '') : 'none');
   const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && app.contains(document.activeElement);
   if (!force && sig === PLAST && app.querySelector('.phone')) return;
   if (!force && typing && v && PLAST.split(':')[1] === String(v.qid || '') && !v.done) return;

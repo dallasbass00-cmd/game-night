@@ -6,7 +6,7 @@
 <title>Living Room Live</title>
 <meta name="description" content="A family game night hub built like a TV game show, with 40 games, a party mode with stars and events, a Hall of Fame, such as movie connections, Jeopardy, NBA trivia, guess the song, emoji decode, family feud and bracket battles. One screen goes on the TV while a phone works as the host remote, with a scoreboard, power-ups and a rule wheel. Also called a party game show, trivia night or game night board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&family=Creepster&family=Limelight&family=Rye&family=Fredoka:wght@500;700&family=Bangers&family=Oswald:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&family=Creepster&family=Limelight&family=Rye&family=Fredoka:wght@500;700&family=Bangers&family=Oswald:wght@500;700&family=Caveat+Brush&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#3a0716;--bg2:#52091f;--ink:#fff4e6;--mut:rgba(255,244,230,.72);--acc:#2ee6d6;--acc2:#ff4f81;--panel:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--hf:'Bungee',system-ui,sans-serif;--bf:'Rubik',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -474,6 +474,47 @@ h1,h2,h3{font-family:var(--hf);font-weight:400;line-height:1.05;margin:0}
 .combo span{opacity:.75;font-weight:700}
 .spch{display:flex;gap:1em;justify-content:center;margin:.6em 0}.spch .btn{font-size:1.5em;padding:.6em 1.6em;min-width:7em}
 .spfl{min-height:1.6em;font-weight:800;font-size:1.3em;text-align:center}.spfl .ok{color:#33e1c8;animation:pop .3s}.spfl .no{color:#ff6b6b;animation:pop .3s}
+/* ===== Looks (Settings > Look). "current" uses no extra rules ===== */
+#app{font-family:var(--bf)}
+html[data-look=prime] .hcard,html[data-look=table] .hcard,html[data-look=stream] .hcard{color:var(--ink)}
+html[data-look=prime] .hcard b,html[data-look=table] .hcard b,html[data-look=stream] .hcard b{font-family:var(--hf)}
+html[data-look=prime] .ovb{background:linear-gradient(180deg,#2f1773,#1d0e4f);border-color:#ffc83d;color:#fff7e8}
+html[data-look=table] .ovb{background:#1f6b4f;border-color:#f4c430;color:#fdf6e3}
+html[data-look=stream] .ovb{background:#fff;border:1px solid #e6e1da;color:#16141a;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+html[data-look=stream] .cbar i{background:rgba(0,0,0,.1)}html[data-look=table] .cbar i{background:rgba(0,0,0,.25)}html[data-look=stream] .cbar i.on,html[data-look=table] .cbar i.on{background:#ffb400;box-shadow:0 0 10px rgba(255,180,0,.5)}
+html[data-look=stream] .cdbox{background:#fff;color:#16141a;border-color:#e6e1da}html[data-look=table] .cdbox{background:#1f6b4f}html[data-look=prime] .cdbox{background:linear-gradient(180deg,#2f1773,#1d0e4f)}
+/* Prime Time: TV game show stage */
+html[data-look=prime] #app::after{content:"";position:absolute;left:0;right:0;top:4px;height:10px;pointer-events:none;z-index:3;background:radial-gradient(circle,#ffc83d 0 3.5px,transparent 4.5px) 0 0/34px 10px;filter:drop-shadow(0 0 5px #ffc83d);animation:lkblink 1.2s steps(1) infinite}
+@keyframes lkblink{50%{opacity:.35}}
+html[data-look=prime] .btn{background:linear-gradient(180deg,#3a1d8a,#24115e);border:2px solid rgba(255,255,255,.18);color:#fff7e8;box-shadow:0 4px 0 #12073a}
+html[data-look=prime] .btn.main{background:linear-gradient(180deg,#fff2a8,#ffc83d 50%,#ff9d00);color:#2a1400;border-color:transparent;box-shadow:0 5px 0 #a04d00,0 0 24px rgba(255,200,61,.35)}
+html[data-look=prime] .btn.alt{background:linear-gradient(180deg,#ff7ab0,#ff3d8b);color:#2a0410;box-shadow:0 5px 0 #8e1a4d}
+html[data-look=prime] .btn:active{transform:translateY(3px)}
+html[data-look=prime] .cat,html[data-look=prime] .endbox,html[data-look=prime] .hcard,html[data-look=prime] .rbox{background:linear-gradient(180deg,#2f1773,#1d0e4f);border:2px solid rgba(255,255,255,.16);box-shadow:0 6px 0 #0f0533}
+html[data-look=prime] .cat:hover{border-color:#ffc83d;box-shadow:0 6px 0 #0f0533,0 0 26px rgba(255,200,61,.35)}
+html[data-look=prime] .q,html[data-look=prime] .ph{background:linear-gradient(180deg,#fff6c9,#ffc83d 45%,#ff9d00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #6b2c00)}
+html[data-look=prime] .bar{background:rgba(10,4,32,.55);border-top:2px solid rgba(255,200,61,.35)}
+/* Tabletop: board game night on a felt table */
+html[data-look=table] #app{box-shadow:inset 0 0 0 14px #6b4426,inset 0 0 0 17px #3e2614,inset 0 0 120px rgba(0,0,0,.55)}
+html[data-look=table] .btn{background:#fdf6e3;color:#2c2118;border:0;border-radius:12px;box-shadow:0 5px 0 rgba(0,0,0,.35);font-weight:700}
+html[data-look=table] .btn.main{background:#f4c430;color:#2c2118;box-shadow:0 5px 0 #a87d00;font-family:var(--bf);font-weight:700}
+html[data-look=table] .btn.alt{background:#e2523f;color:#fff;box-shadow:0 5px 0 #8d2a1d}
+html[data-look=table] .btn:active{transform:translateY(3px)}
+html[data-look=table] .cat,html[data-look=table] .endbox,html[data-look=table] .hcard,html[data-look=table] .rbox{background:rgba(0,0,0,.2);border:2px dashed rgba(253,246,227,.35);border-radius:14px}
+html[data-look=table] .cat:hover{transform:translateY(-3px) rotate(-.6deg);border-style:solid;border-color:#f4c430}
+html[data-look=table] .q,html[data-look=table] .ph{font-size:clamp(1.8em,4vw,3.6em);text-shadow:3px 4px 0 rgba(0,0,0,.35)}
+html[data-look=table] .bar{background:rgba(62,38,20,.75);border-top:3px solid #6b4426}
+/* Streamline: clean and light, like a streaming app */
+html[data-look=stream] #app::before{display:none}
+html[data-look=stream] .btn{background:#fff;color:#16141a;border:1.5px solid #e6e1da;box-shadow:none}
+html[data-look=stream] .btn:hover{border-color:#ff5a36}
+html[data-look=stream] .btn.main{background:#16141a;color:#fff;border-color:#16141a;font-family:var(--hf);font-weight:700}
+html[data-look=stream] .btn.alt{background:#5a4bff;color:#fff;border-color:#5a4bff}
+html[data-look=stream] .cat,html[data-look=stream] .endbox,html[data-look=stream] .hcard,html[data-look=stream] .rbox{background:#fff;border:1px solid #e6e1da;border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.05)}
+html[data-look=stream] .cat:hover{border-color:#ff5a36;box-shadow:0 14px 30px rgba(0,0,0,.08)}
+html[data-look=stream] .q,html[data-look=stream] .ph{font-weight:700;letter-spacing:-.01em}
+html[data-look=stream] .bar{background:rgba(255,255,255,.85);border-top:1px solid #e6e1da;backdrop-filter:blur(8px)}
+html[data-look=stream] .announce b{color:#16141a}
 .pwon{display:flex;flex-direction:column;align-items:center;gap:.5em;text-align:center;padding:1.2em .8em;border-radius:1.2em;background:linear-gradient(180deg,#ffcf4a33,transparent);border:2px solid #ffcf4a;position:relative;overflow:hidden;animation:pop .5s both}
 .pwon>b{font-family:var(--hf);font-size:2em;color:#ffcf4a;text-shadow:0 3px 0 #0006}
 .pwon .crown{width:3em;height:3em;color:#ffcf4a;margin-bottom:-.6em;animation:pwj 1.2s ease-in-out infinite alternate}

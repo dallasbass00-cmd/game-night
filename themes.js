@@ -24,8 +24,18 @@ GN.themes = {
   grudge:{bg:"#1c1530",ink:"#ffffff",acc:"#ffcf4a",acc2:"#ffffff",hf:"'Bungee'",pat:"linear-gradient(100deg,#5b32c7 0 30%,#1c1530 30% 70%,#0f8a55 70%)"}
 };
 
+// Looks: whole-site styles you can switch in Settings. "current" keeps each game's own colors.
+GN.looks = {
+  prime: { bg: "#1a0d45", ink: "#fff7e8", acc: "#ffc83d", acc2: "#ff3d8b", accInk: "#2a1400", hf: "'Bungee'", bf: "'Rubik'",
+    pat: "radial-gradient(ellipse 70% 55% at 50% 115%,#5b1fb3 0%,transparent 70%),radial-gradient(ellipse 35% 80% at 12% -15%,rgba(46,230,255,.16),transparent 60%),radial-gradient(ellipse 35% 80% at 88% -15%,rgba(255,61,139,.16),transparent 60%)" },
+  table: { bg: "#14523b", ink: "#fdf6e3", acc: "#f4c430", acc2: "#e2523f", accInk: "#2c2118", hf: "'Caveat Brush'", bf: "'Fredoka'",
+    pat: "radial-gradient(ellipse at 50% 40%,#1f6b4f 0%,#14523b 75%),radial-gradient(rgba(0,0,0,.18) 1px,transparent 1px) 0 0/4px 4px" },
+  stream: { bg: "#f4f1ec", ink: "#16141a", acc: "#ff5a36", acc2: "#5a4bff", accInk: "#ffffff", hf: "'Space Grotesk'", bf: "'Inter'", light: true, pat: "none" }
+};
 GN.applyTheme = function(name){
-  const t = GN.themes[name] || GN.themes.hub, r = document.getElementById('app');
+  const look = GN.looks[GN.look], base = GN.themes[name] || GN.themes.hub, t = look ? Object.assign({}, base, look) : base, r = document.getElementById('app');
+  document.documentElement.dataset.look = look ? GN.look : 'current';
+  r.style.setProperty('--bf', look ? look.bf + ",'Rubik',system-ui,sans-serif" : "'Rubik',system-ui,sans-serif");
   r.dataset.t = name;
   const s = r.style;
   s.setProperty('--bg', t.bg); s.setProperty('--ink', t.ink); s.setProperty('--acc', t.acc); s.setProperty('--acc2', t.acc2);
