@@ -34,7 +34,7 @@
 .pt-tile span{opacity:.7;font-size:.85em}
 .pt-tile:hover{transform:translateY(-6px);border-color:#ffc83d!important;box-shadow:0 13px 0 #12073a,0 0 36px rgba(255,200,61,.45)}
 .pt-foot{display:flex;gap:.6em;flex-wrap:wrap;justify-content:center}
-.pt-join{position:absolute;right:0;bottom:0;transform:scale(.72);transform-origin:bottom right;opacity:.92}
+.pt-join{position:absolute;right:0;top:1.5em;transform:scale(.72);transform-origin:top right;opacity:.92}
 @media (max-width:1300px){.pt-join{position:static;transform:none}}
 
 /* game screen: the question sits on a lit stage, scores stand on podiums */
