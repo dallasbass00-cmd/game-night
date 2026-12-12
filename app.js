@@ -74,6 +74,7 @@ function demoItem(g, n) {
     case 'whose': { const x = song(); return { q: 'Whose playlist is this song from? (practice)', song: true, c: ['Dallas','Klo','Skie','Khai\'l'], a: 'Dallas and Skie', multi: ['Dallas','Skie'], ans2: x.t + ' by ' + x.ar, n: 'Practice: pretend it\'s on two playlists.', links: x.links, st: x.st, sa: x.sa }; }
     case 'liar': return { q: 'Write a FAKE answer that sounds real', big: 'Practice fact: a group of practice things is called a ___.', a, n: 'Host reads every fake plus the real one. Fool someone: +1. Find the truth: +2.', timer: 60 };
     case 'numbers': return { q: 'Practice: how many practice things are there?', a: '42', n: 'Everyone says a number. Closest wins!' };
+    case 'picreveal': return { q: 'What is it? (practice)', a, pr: true };
     default: return { q: PQ(g.name + ' question', n), big: ['squad','badplot','mashup','beforeafter','neverseen'].includes(g.id) ? 'Practice clue text goes here' : '', a };
   }
 }
@@ -595,6 +596,7 @@ const GAMES = [
   { id: 'karaoke', engine: 'karaoke', name: 'Presentation Karaoke', cat: 'social', theme: 'karaoke', icon: 'slides', blurb: 'Present slides you have never seen. Sell it.' },
   // All-around (fair for everybody)
   QA('price', D.prices, x => ({ q: 'How much does it cost?', big: x.i, a: money(x.a), n: x.n, pre: 'Everyone guess! Closest without going over wins.' }), { name: 'Price Is Right', cat: 'all', theme: 'feud', icon: 'money', blurb: 'Guess the price. Closest without going over.', nodiff: true }),
+  QA('picreveal', D.picreveal || [], x => ({ q: 'What is it? (' + x[2] + ')', a: x[1], pic: x[0], pr: true }), { name: 'Picture Reveal', cat: 'all', theme: 'emoji', icon: 'picture', blurb: 'A photo uncovers tile by tile. Name it first!', nodiff: true }),
   QA('factcap', D.factcap, x => ({ q: 'Fact or Cap?', big: x[0], c: ['Fact','Cap'], a: x[1] ? 'Fact' : 'Cap', n: x[2], pic: x[3] }), { name: 'Fact or Cap', cat: 'all', theme: 'critic', icon: 'scale', blurb: 'True or made up? Weird facts anyone can guess.', nodiff: true }),
   { id: 'potato', engine: 'potato', name: 'Hot Potato', cat: 'all', theme: 'party', icon: 'dice', blurb: 'Name one, pass it on. Don\'t be holding it when it blows.' },
   { id: 'missing', engine: 'missing', name: 'What\'s Missing?', cat: 'all', theme: 'emoji', icon: 'eye', blurb: 'Memorize the screen. Spot what disappeared.' },
@@ -943,7 +945,7 @@ const ENG = {};
 // ---- Q&A ----
 ENG.qa = {
   init(G) { this.next(G); },
-  next(G) { G = G || window.__G; this._next(G); qaPhoneSetup(G); },
+  next(G) { G = G || window.__G; this._next(G); qaPhoneSetup(G); if (G.st.it && G.st.it.pr) prStart(G); },
   _next(G) {
     const g = G.g;
     const n0 = (G.st.n || 0) + 1;
@@ -974,7 +976,8 @@ ENG.qa = {
       if (s.rev) cl += (c === it.a || (it.multi && it.multi.includes(c)) ? ' ok' : ' no'); else if (s.wrong === c) cl += ' wrong'; else if (s.pick === c) cl += ' sel';
       return '<button class="' + cl + '" data-a="choose" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>';
     if (G.g.id === 'liar' && G.inp && (G.inp.liar || G.inp.lvote)) return h + liarView(G);
-    if (s.rev && (s.cover || s.pic)) h += '<figure class="apic"><img src="' + esc(s.cover || s.pic) + '" alt=""><figcaption>' + (s.cover ? 'Album art from Apple Music' : 'Photo: Wikipedia') + '</figcaption></figure>';
+    if (it.pr) h += prHTML(G);
+    if (s.rev && !it.pr && (s.cover || s.pic)) h += '<figure class="apic"><img src="' + esc(s.cover || s.pic) + '" alt=""><figcaption>' + (s.cover ? 'Album art from Apple Music' : 'Photo: Wikipedia') + '</figcaption></figure>';
     if (s.rev) h += guessList(G) + '<div class="ans">' + esc(it.a) + '</div>' + (it.ans2 ? '<div class="note" style="font-size:1.1em">' + esc(it.ans2) + '</div>' : '') + (it.n ? '<div class="note">' + esc(it.n) + '</div>' : '');
     else if (it.n && G.g.id === 'numbers') h += '<div class="note">' + esc(it.n) + '</div>';
     else if (it.n && G.g.id === 'liar') h += '<div class="note">' + esc(it.n) + '</div>';
@@ -2517,6 +2520,41 @@ function findClip(t, ar) {
 }
 async function loadCover(it) { if (!it || !it.st) return; const key = it.st + '|' + it.sa; if (!(key in CLIP.cache)) await findClip(it.st, it.sa); if (CLIP.art[key] && G && G.st && G.st.it === it) { G.st.cover = CLIP.art[key]; render(); } }
 const PICS = {};
+// ---------- Picture Reveal: a Wikipedia photo under 20 tiles that come off one at a time ----------
+let PRT = null;
+const PR_N = 20;
+function prStart(G) {
+  const it = G.st.it; clearInterval(PRT);
+  G.st.prOpen = []; G.st.prOrder = shuffle(Array.from({ length: PR_N }, (_, i) => i)); G.st.prImg = it.pic ? null : 'demo';
+  if (it.pic) prLoad(it);
+  PRT = setInterval(() => {
+    if (!G || !G.st || G.st.it !== it || V !== 'game') return clearInterval(PRT);
+    if (G.st.rev || !G.st.prImg || G.st.prImg === 'fail') return;
+    if (G.inp && G.inp.kind === 'buzz' && G.inp.buzz && G.inp.buzz.length) return; // wait while someone is answering
+    if (G.st.prOpen.length >= PR_N - 1) return;
+    G.st.prOpen.push(G.st.prOrder[G.st.prOpen.length]); tone(1200 + G.st.prOpen.length * 25, .05, 'sine', .04); render();
+  }, 1700);
+}
+async function prLoad(it) {
+  let src = PRIMG[it.pic];
+  if (src === undefined) {
+    try {
+      const j = await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(it.pic))).json();
+      src = j.thumbnail ? j.thumbnail.source : null;
+      if (src && j.originalimage && j.originalimage.width > 960) src = src.replace(/\/\d+px-/, '/960px-'); else if (j.originalimage) src = j.originalimage.source;
+    } catch (e) { src = null; }
+    if (src) { try { await new Promise((ok, no) => { const im = new Image(); im.onload = ok; im.onerror = no; im.src = src; }); } catch (e) { src = null; } }
+    PRIMG[it.pic] = src;
+  }
+  if (G && G.st && G.st.it === it) { G.st.prImg = src || 'fail'; render(); }
+}
+const PRIMG = {};
+function prHTML(G) {
+  const s = G.st, open = new Set(s.rev ? Array.from({ length: PR_N }, (_, i) => i) : (s.prOpen || []));
+  const img = s.prImg && s.prImg !== 'demo' && s.prImg !== 'fail' ? '<img src="' + esc(s.prImg) + '" alt="">' : s.prImg === 'demo' ? '<div class="prdemo">PRACTICE PICTURE</div>' : s.prImg === 'fail' ? '<div class="prdemo">The photo didn\'t load. Press Next for another one.</div>' : '<div class="prdemo">Loading the photo...</div>';
+  return '<div class="prv">' + img + '<div class="prt">' + Array.from({ length: PR_N }, (_, i) => '<i class="' + (open.has(i) ? 'off' : '') + '" style="--d:' + (i % 5) * .03 + 's"></i>').join('') + '</div>' + (s.prImg && s.prImg !== 'demo' && s.prImg !== 'fail' && s.rev ? '<small class="prcred">Photo: Wikipedia</small>' : '') + '</div>' +
+    (s.rev ? '' : '<div class="note">' + (open.size) + ' of ' + PR_N + ' tiles gone</div>');
+}
 async function loadPic(it) { if (!it || !it.pic) return; if (PICS[it.pic] === undefined) { PICS[it.pic] = null; try { const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(it.pic)); const j = await r.json(); PICS[it.pic] = j.thumbnail ? j.thumbnail.source : null; } catch (e) { PICS[it.pic] = null; } } if (PICS[it.pic] && G && G.st && G.st.it === it) { G.st.pic = PICS[it.pic]; render(); } }
 function stopClip() { clearTimeout(CLIP.t); if (CLIP.a) { try { CLIP.a.pause(); } catch (e) {} } CLIP.a = null; CLIP.playing = false; const b = $('#clipbtn'); if (b) b.textContent = '▶ Play the song'; }
 async function playClip(it, secs) {

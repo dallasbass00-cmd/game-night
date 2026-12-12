@@ -44,7 +44,7 @@ GN.decks = [
   { id: 'movie', name: 'Movie Night', blurb: 'Movies, movies, movies', games: ['connections','squad','mashup','beforeafter','badplot','rating','emoji'] },
   { id: 'trivia', name: 'Trivia Night', blurb: 'Big brains only', games: ['sims','more','numbers','odd','neverseen','roblox','factcap','riddles'] },
   { id: 'family', name: 'Family Night', blurb: 'All about you guys', games: ['whoknows','twotruths','rank','feud','whose','rating','liar'] },
-  { id: 'allround', name: 'All-Around', blurb: 'Fair for everybody, no special knowledge', games: ['price','factcap','potato','missing','taboo','riddles','scatt','more','numbers'] },
+  { id: 'allround', name: 'All-Around', blurb: 'Fair for everybody, no special knowledge', games: ['price','factcap','picreveal','potato','missing','taboo','riddles','scatt','more','numbers'] },
   { id: 'phoneparty', name: 'Phone Party', blurb: 'Everyone on their phones', games: ['quip','drawg','imposter','meter','liar','factcap','price','rank'] },
   { id: 'chaos', name: 'Chaos Mix', blurb: 'Everything, including bluffing and acting', games: ['liar','twotruths','headsup','charades','whoknows','rank','emoji','numbers','potato','taboo'] },
   { id: 'pick', name: 'Pick My Own', blurb: 'Build your lineup game by game' }
