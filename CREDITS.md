@@ -7,6 +7,19 @@ Every sound in Living Room Live is free to use. CC0 means public domain (no cred
 |---|---|---|---|
 | confirmation_*, drop_002, error_*, glass_002, maximize_006, open_002, question_001, tick_001 | Interface Sounds (kenney.nl) | Kenney | CC0 |
 
+## "TV studio" sound effects (sounds/show/), all trimmed and level-matched
+| File | Source | Author | License |
+|---|---|---|---|
+| ding_bell | "Correct Bell", https://opengameart.org/content/correct-bell | OpenGameArt user (see page) | CC0 |
+| ding_pleasing | "Pleasing Bell Sound Effect", OpenGameArt | see page | CC0 |
+| ding_chime, star_chime | "Bell dings/chimes", OpenGameArt | see page | CC0 |
+| reveal_arp | "Bell Arpeggio 24", OpenGameArt | see page | CC0 |
+| whoosh_air | "Air whoosh", OpenGameArt | see page | CC0 |
+| fanfare_lick | "Classic fanfare lick", https://opengameart.org/content/classic-fanfare-lick | see page | CC0 |
+| fanfare_ultra | "Hyper-Ultra-Fanfare", https://opengameart.org/content/hyper-ultra-fanfare | see page | CC0 |
+| win_jingle | "Win sound effect", https://opengameart.org/content/win-sound-effect | see page | CC0 |
+| fanfare_sax, fanfare_steel, reveal_steel, star_pizza | "85 Short music jingles" (kenney.nl) | Kenney | CC0 |
+
 ## Crowd sounds (sounds/crowd/)
 | File(s) | Source | Author | License |
 |---|---|---|---|

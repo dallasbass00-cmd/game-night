@@ -273,12 +273,15 @@ const FX = {
   }
 };
 const FX_NAMES = { ding: 'Right answer', buzz: 'Wrong / time up', tick: 'Timer and wheel tick', reveal: 'Reveal answer', fanfare: 'Big moment', whoosh: 'Next / swoosh', star: 'Stars' };
-const FX_STYLES = { classic: 'Classic', arcade: 'Arcade', show: 'Game show', rec: 'Recorded' };
+const FX_STYLES = { studio: 'TV studio', classic: 'Classic', arcade: 'Arcade', show: 'Game show', rec: 'Old recorded' };
 // real recorded sounds (Kenney, CC0) loaded from the sounds folder
 const REC = { ding: 'confirmation_002', buzz: 'error_006', tick: 'tick_001', reveal: 'maximize_006', fanfare: 'confirmation_004', whoosh: 'open_002', star: 'glass_002' }, RECBUF = {};
-function recLoad() { if (!AC) return; Object.values(REC).forEach(n => { if (RECBUF[n]) return; RECBUF[n] = 'loading'; fetch('sounds/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => RECBUF[n] = buf).catch(() => { RECBUF[n] = null; }); }); }
+function recLoad() { if (!AC) return; Object.values(REC).concat(Object.values(STUDIO)).forEach(n => { if (RECBUF[n]) return; RECBUF[n] = 'loading'; fetch('sounds/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => RECBUF[n] = buf).catch(() => { RECBUF[n] = null; }); }); }
 function recPlay(n, vol) { const b = RECBUF[n]; if (!AC || !b || b === 'loading') return false; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = vol || 1; s.connect(g); g.connect(FXG || AC.destination); s.start(); return true; }
 Object.keys(REC).forEach(k => { FX[k].rec = () => { if (!recPlay(REC[k])) FX[k].classic(); }; });
+// "TV studio" set: real bells, real instruments (CC0, see CREDITS.md). Buzzer and tick use the game show versions.
+const STUDIO = { ding: 'show/ding_bell', reveal: 'show/reveal_arp', fanfare: 'show/fanfare_lick', whoosh: 'show/whoosh_air', star: 'show/star_chime' };
+Object.keys(FX).forEach(k => { FX[k].studio = STUDIO[k] ? () => { if (!recPlay(STUDIO[k], .9)) FX[k].show(); } : () => FX[k].show(); });
 // crowd reactions: real recordings. Each situation has a few takes so the same one doesn't repeat back to back.
 // Local files are in sounds/crowd. Freesound files (CC0) stream from Freesound until they are saved into the game.
 const FSU = (id, u) => 'https://cdn.freesound.org/previews/' + String(id).slice(0, 3) + '/' + id + '_' + (u || 11744683) + '-hq.mp3';
@@ -761,7 +764,7 @@ function renderSound() {
       '<div class="row"><b>Crowd volume</b><input type="range" min="0" max="1.5" step="0.05" value="' + (s.cv == null ? 1 : s.cv) + '" data-snd="cv" style="width:220px"></div>' +
       '<div class="row">' + [['correct','Right answer'],['aww','Wrong answer'],['ooh','New leader'],['gasp','Steal / sudden death'],['laugh','Funny reveal'],['cheer','Winner'],['podium','Podium']].map(k => '<button class="btn sm" data-a="crowdtry" data-v="' + k[0] + '">▶ ' + k[1] + '</button>').join('') + '</div>' +
       '<p class="mut" style="font-size:.8em">Real recorded crowds. Each moment has its own reaction, and most have a few takes so they don\'t repeat. Credits are in CREDITS.md.</p>' : '') +
-    '<div class="row"><button class="btn sm" data-a="fxall" data-v="rec">Make everything Recorded</button><button class="btn sm" data-a="fxall" data-v="arcade">Make everything Arcade</button><button class="btn sm" data-a="fxall" data-v="show">Make everything Game show</button><button class="btn sm" data-a="sndreset">Back to the defaults</button></div>' +
+    (T('fx') ? '<div class="row"><button class="btn sm" data-a="fxall" data-v="studio">Make everything TV studio</button><button class="btn sm" data-a="fxall" data-v="show">Make everything Game show</button><button class="btn sm" data-a="fxall" data-v="arcade">Make everything Arcade</button><button class="btn sm" data-a="sndreset">Back to the defaults</button></div>' : '') +
     '</div></div>';
 }
 let prevT = 0, SNDTAB = 'music', MTAB = 'menu';
@@ -2788,7 +2791,7 @@ app.addEventListener('click', ev => {
 });
 app.addEventListener('input', ev => { if (ROLE !== 'player') return; const t = ev.target; if (t.dataset.draft) PDRAFT[t.dataset.draft] = t.value; if (t.id === 'sli') { const o = $('#slv'); if (o) o.textContent = t.value; } });
 
-window.__gnTest = { ph: () => PH.pl, armed: () => armed, snap: () => snapshot(), showRemote: d => { ROLE = 'remote'; R = d; renderRemote(); }, finish: () => finishMatch(), act: (a, v) => act(a, v), unlock: () => unlockAudio(), crowd: k => { crowdAt = 0; crowd(k); }, cbuf: () => Object.entries(CROWDBUF).map(([k, v]) => k.split('/').pop() + ':' + (v && v.buf ? v.buf.duration.toFixed(1) + '/' + v.start.toFixed(2) + '/x' + v.gain.toFixed(2) : String(v))).join(' '), snd: () => SND(), mus: () => ({ track: MUS.track, src: MUS.el ? MUS.el.src.split('/').pop() : null, paused: MUS.el ? MUS.el.paused : null }), go: (v, t) => { V = v; SNDTAB = t; render(); } };
+window.__gnTest = { ph: () => PH.pl, armed: () => armed, snap: () => snapshot(), showRemote: d => { ROLE = 'remote'; R = d; renderRemote(); }, finish: () => finishMatch(), act: (a, v) => act(a, v), unlock: () => unlockAudio(), fx: k => playFx(k), rb: () => Object.keys(RECBUF).filter(k => RECBUF[k] && RECBUF[k] !== 'loading').length, crowd: k => { crowdAt = 0; crowd(k); }, cbuf: () => Object.entries(CROWDBUF).map(([k, v]) => k.split('/').pop() + ':' + (v && v.buf ? v.buf.duration.toFixed(1) + '/' + v.start.toFixed(2) + '/x' + v.gain.toFixed(2) : String(v))).join(' '), snd: () => SND(), mus: () => ({ track: MUS.track, src: MUS.el ? MUS.el.src.split('/').pop() : null, paused: MUS.el ? MUS.el.paused : null }), go: (v, t) => { V = v; SNDTAB = t; render(); } };
 // ============ start ============
 function splash() {
   const o = document.createElement('div'); o.className = 'splash';

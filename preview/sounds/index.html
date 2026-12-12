@@ -22,7 +22,7 @@ button.play.on{background:var(--teal);box-shadow:0 4px 0 #168c7b}
 .vol{display:flex;gap:10px;align-items:center;margin:12px 0 0;color:var(--mut);font-size:.9rem}
 footer{color:var(--mut);font-size:.8rem;margin-top:30px}
 </style></head><body><div class="wrap">
-<h1>Crowd sound <span>picker</span></h1>
+<h1>Crowd and sound <span>picker</span></h1>
 <p class="lead">Press play on each option to compare them. The gold row in each situation is my pick. I can't actually hear sounds, so I picked based on what each recording is, how long it runs, and how loud it gets. Your ears get the final say. The faded row is the old made-in-code crowd the game used before, so you can hear the difference. The game now uses my picks, and you can switch back to the old crowd in Sound settings. Every sound here is a real recording of real people, and every one is free to use (the license is listed under each name).</p>
 <div class="note">Rows marked <b>Freesound</b> stream straight from Freesound.org while you listen. They come from a CC0 crowd recording session from GameSoundCon 2024, made to be given away for free. I can't save those files into the game yet because my workspace isn't allowed to download from <b>cdn.freesound.org</b>. If you add that site to your allowed domains, I'll save the ones you like into the game so they work offline.</div>
 <div class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></div>
@@ -32,7 +32,7 @@ footer{color:var(--mut);font-size:.8rem;margin-top:30px}
 <script>
 const FS = (id, user) => 'https://cdn.freesound.org/previews/' + String(id).slice(0, 3) + '/' + id + '_' + user + '-hq.mp3';
 const GSC = id => FS(id, 11744683);
-const L = n => '../../sounds/crowd/' + n + '.mp3';
+const L = n => '../../sounds/crowd/' + n + '.mp3', K = n => '../../sounds/' + n + '.mp3', S2 = n => '../../sounds/show/' + n + '.mp3';
 const Q = 'Gregor Quendel crowd pack · CC BY 4.0', W = 'Freesound · GameSoundCon 2024 walla · CC0';
 const SITS = [
   { t: 'Right answer', cap: 3.2, w: 'A quick, happy reaction when someone gets points. It should be short so it doesn’t get annoying after the 20th question.', o: [
@@ -85,6 +85,25 @@ const SITS = [
     { n: 'Kids yelling "yeah!"', u: FS(675108, 2524442), s: 'Freesound · craigsmith · CC0', fs: 1, pick: 1 },
     { n: 'Kids cheering at a game', u: FS(675109, 2524442), s: 'Freesound · craigsmith · CC0', fs: 1 },
     { n: 'Kids reacting to a ball game', u: FS(675107, 2524442), s: 'Freesound · craigsmith · CC0', fs: 1 } ] }
+  ,{ t: 'Sound effect: right answer', w: 'The "ding" when points are given. The new TV studio set uses real bells.', o: [
+    { n: 'Old recorded (Kenney beep)', u: K('confirmation_002'), s: 'Kenney · CC0', oldf: 1 },
+    { n: 'Correct bell', u: S2('ding_bell'), s: 'OpenGameArt "Correct Bell" · CC0', pick: 1 },
+    { n: 'Pleasing bell', u: S2('ding_pleasing'), s: 'OpenGameArt "Pleasing Bell" · CC0' },
+    { n: 'Chime', u: S2('ding_chime'), s: 'OpenGameArt "Bell dings/chimes" · CC0' } ] },
+  { t: 'Sound effect: big moment', w: 'Plays for big wins and special moments.', o: [
+    { n: 'Old recorded (Kenney)', u: K('confirmation_004'), s: 'Kenney · CC0', oldf: 1 },
+    { n: 'Classic fanfare lick (brass)', u: S2('fanfare_lick'), s: 'OpenGameArt "Classic fanfare lick" · CC0', pick: 1 },
+    { n: 'Sax sting', u: S2('fanfare_sax'), s: 'Kenney music jingles · CC0' },
+    { n: 'Steel drum sting', u: S2('fanfare_steel'), s: 'Kenney music jingles · CC0' },
+    { n: 'Hyper-ultra fanfare (long)', u: S2('fanfare_ultra'), s: 'OpenGameArt "Hyper-Ultra-Fanfare" · CC0' } ] },
+  { t: 'Sound effect: reveal and extras', w: 'The answer reveal, the swoosh between questions, and the star sound.', o: [
+    { n: 'Old recorded reveal (Kenney)', u: K('maximize_006'), s: 'Kenney · CC0', oldf: 1 },
+    { n: 'Reveal: bell arpeggio', u: S2('reveal_arp'), s: 'OpenGameArt "Bell Arpeggio 24" · CC0', pick: 1 },
+    { n: 'Reveal: steel drum', u: S2('reveal_steel'), s: 'Kenney music jingles · CC0' },
+    { n: 'Swoosh: air whoosh', u: S2('whoosh_air'), s: 'OpenGameArt "Air whoosh" · CC0', pick: 1 },
+    { n: 'Star: chime', u: S2('star_chime'), s: 'OpenGameArt "Bell dings/chimes" · CC0', pick: 1 },
+    { n: 'Star: pizzicato', u: S2('star_pizza'), s: 'Kenney music jingles · CC0' },
+    { n: 'Winner jingle idea', u: S2('win_jingle'), s: 'OpenGameArt "Win sound effect" · CC0' } ] }
 ];
 let AC, NOISE, cur = null;
 function ac() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); NOISE = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const c = NOISE.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; } AC.resume(); return AC; }
@@ -122,8 +141,8 @@ async function play(btn, o, cap) {
   if (cap && it.buf.duration - it.start > cap) { g.gain.setValueAtTime(v, t + cap - .8); g.gain.linearRampToValueAtTime(.0001, t + cap); s.stop(t + cap + .05); }
 }
 list.innerHTML = SITS.map((s, si) => '<div class="sit"><h2>' + s.t + '</h2><div class="when">' + s.w + '</div>' + s.o.map((o, oi) =>
-  '<div class="opt' + (o.pick ? ' pick' : '') + (o.old ? ' old' : '') + '"><button class="play" data-s="' + si + '" data-o="' + oi + '">▶</button><div><div class="nm">' + o.n +
-  (o.pick ? '<span class="tag p">MY PICK</span>' : '') + (o.old ? '<span class="tag o">OLD</span>' : '') + (o.fs ? '<span class="tag s">Freesound</span>' : '') +
+  '<div class="opt' + (o.pick ? ' pick' : '') + (o.old || o.oldf ? ' old' : '') + '"><button class="play" data-s="' + si + '" data-o="' + oi + '">▶</button><div><div class="nm">' + o.n +
+  (o.pick ? '<span class="tag p">MY PICK</span>' : '') + (o.old || o.oldf ? '<span class="tag o">OLD</span>' : '') + (o.fs ? '<span class="tag s">Freesound</span>' : '') +
   '</div><div class="src">' + (o.old ? 'Made with code (the one you said sounds bad)' : o.s) + '</div></div></div>').join('') + '</div>').join('');
 list.onclick = e => { const b = e.target.closest('button.play'); if (b) play(b, SITS[b.dataset.s].o[b.dataset.o], SITS[b.dataset.s].cap); };
 </script></body></html>
