@@ -1,6 +1,6 @@
 # Living Room Live: overnight project progress
 
-Last updated: 2026-12-12 01:50 ET (session 1 working)
+Last updated: 2026-12-12 02:10 ET (session 1 working)
 Status: IN PROGRESS
 
 ## Rules (from Dallas)
@@ -24,8 +24,8 @@ Status: IN PROGRESS
 - [x] 2. Full test (sandbox, fake phones: all games with and without phones plus a party run, 0 errors, practice saved nothing. Real iPhone test still needs Dallas.)
 - [ ] 3. Fix high-confidence problems (straight to live, small commits)
 - [ ] 4. Research (party games, design, sound)
-- [ ] 5. Sound design: new sound sets with previews, real music options, CREDITS.md
-- [ ] 6. Visual redesign concepts: 3 clickable previews in /preview/concepts/
+- [x] 5. Sound design: new sound sets with previews, real music options, CREDITS.md
+- [x] 6. Visual redesign concepts: 3 clickable previews in /preview/concepts/
 - [ ] 7. Game content review and fixes, game improvements
 - [ ] 8. Retest everything
 - [ ] 9. Final report (REPORT.md in repo + summary message to Dallas)
@@ -40,5 +40,6 @@ Status: IN PROGRESS
 - MUSIC done, first pass: 15 Kevin MacLeod songs (CC BY 4.0) in music/, 96 kbps. Defaults: menu Hep Cats, party Funkorama, games Local Forecast, sudden death Investigations. One-time switch from the old synth songs (S.snd.musv = 2). Old synth songs still selectable. Music tab now has a Where selector so nothing scrolls. FreePD.com has shut down.
 - Full test rerun after crowd + music: 0 errors, practice saved nothing. Pushed to main.
 - SFX: new "TV studio" style (real bells, brass, CC0) in sounds/show/, option in Sound effects. Not made the default (Dallas decides). Preview page also covers SFX now. Fixed bug: long crowd takes threw (stop before start).
-- NEXT: redesign concepts (phase 6) in preview/concepts/, then content review, retest, REPORT.md.
+- Redesign concepts DONE: preview/concepts/ (index, prime-time, tabletop, streamline), placeholder content only.
+- NEXT: content review (phase 7), retest, REPORT.md.
 - (old) music research (freepd CC0 / incompetech CC BY), SFX review, then redesign concepts (phase 6), content review, retest, REPORT.md.

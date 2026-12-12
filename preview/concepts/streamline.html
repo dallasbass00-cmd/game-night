@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept C · Streamline</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1ec;--card:#fff;--ink:#16141a;--mut:#77727e;--acc:#ff5a36;--acc2:#5a4bff;--line:#e6e1da}
+body.dark{--bg:#111013;--card:#1c1b20;--ink:#f3f1ee;--mut:#9a96a2;--line:#2b2a30}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:clamp(14px,1.05vw,21px);transition:background .3s,color .3s}
+h1,h2,b,.big{font-family:'Space Grotesk',sans-serif}
+.top{position:fixed;top:0;left:0;right:0;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;z-index:4}
+.brand{font-family:'Space Grotesk';font-weight:700;font-size:1.3em;display:flex;align-items:center;gap:.5em}.brand i{width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 25%,transparent);animation:live 1.6s infinite}@keyframes live{50%{box-shadow:0 0 0 10px transparent}}
+.mini{display:flex;gap:.4em}.mini .p{width:2.2em;height:2.2em;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.85em;background:var(--c);color:#fff}
+.tog{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:.4em 1em;cursor:pointer}
+.scr{position:absolute;inset:80px 40px 90px;display:none;flex-direction:column;gap:1.4em}
+.scr.on{display:flex;animation:fade .35s ease}@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:1.4em;flex:1;min-height:0}
+.feat{border-radius:28px;padding:2.4em;color:#fff;background:linear-gradient(135deg,var(--acc),#ff9a3d 60%,#ffd25a);display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden}
+.feat::after{content:'';position:absolute;right:-10%;top:-20%;width:60%;aspect-ratio:1;border-radius:50%;background:#ffffff22}
+.feat small{opacity:.9;font-weight:600;letter-spacing:.12em}.feat h1{font-size:3.4em;line-height:1;margin:.2em 0 .4em}
+.go{align-self:flex-start;font:inherit;font-weight:700;border:0;border-radius:99px;padding:.8em 1.8em;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 10px 30px #0003}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:1em;align-content:start}
+.g{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:1.1em;cursor:pointer;transition:.2s;display:flex;flex-direction:column;gap:.5em}
+.g:hover{transform:translateY(-4px);box-shadow:0 14px 30px #0001;border-color:var(--acc)}
+.g .ic{width:2.4em;height:2.4em;border-radius:12px;display:grid;place-items:center;font-size:1.2em;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.g span{color:var(--mut);font-size:.85em}
+.qwrap{flex:1;display:grid;grid-template-columns:1fr 18em;gap:1.4em;min-height:0}
+.qmain{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:2.4em;display:flex;flex-direction:column;gap:1.4em;justify-content:center}
+.meta{display:flex;gap:.6em;color:var(--mut);font-weight:600;font-size:.9em}
+.qtext{font-family:'Space Grotesk';font-size:2.4em;line-height:1.15;font-weight:700}
+.prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;width:60%;background:var(--acc);animation:shrink 15s linear infinite}@keyframes shrink{from{width:100%}to{width:0}}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:.8em}
+.c{border:1.5px solid var(--line);border-radius:16px;padding:1em 1.2em;font-weight:600;cursor:pointer;transition:.15s}.c:hover{border-color:var(--acc2);background:color-mix(in srgb,var(--acc2) 8%,transparent)}
+.side{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:1.4em;display:flex;flex-direction:column;gap:.7em}
+.side h2{font-size:1em;color:var(--mut)}
+.st{display:flex;align-items:center;gap:.7em;padding:.5em;border-radius:12px}.st.buzz{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.st .p{width:2.2em;height:2.2em;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;background:var(--c)}
+.st em{margin-left:auto;font-style:normal;font-size:.8em;color:var(--mut)}
+.rank{flex:1;display:flex;flex-direction:column;gap:.7em;justify-content:center;max-width:900px;width:100%;margin:auto}
+.rk{display:grid;grid-template-columns:3em 3em 1fr 4em;align-items:center;gap:1em;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:.8em 1.2em}
+.rk .n{font-family:'Space Grotesk';font-size:1.6em;font-weight:700;color:var(--mut)}.rk:first-child .n{color:var(--acc)}
+.rk .bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.rk .bar i{display:block;height:100%;background:var(--c);width:0;transition:width .9s cubic-bezier(.2,1,.3,1)}
+.rk .sc{font-family:'Space Grotesk';font-weight:700;font-size:1.4em;text-align:right}
+.winwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center}
+.bigp{width:9em;height:9em;border-radius:50%;display:grid;place-items:center;font-size:2em;font-weight:700;color:#fff;background:var(--c);box-shadow:0 0 0 14px color-mix(in srgb,var(--c) 20%,transparent),0 0 0 28px color-mix(in srgb,var(--c) 10%,transparent)}
+.big{font-size:4em;font-weight:700;line-height:1}
+nav{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:.3em;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:.35em;z-index:4}
+nav button{font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:.5em 1.2em;border-radius:99px;cursor:pointer}nav button.on{background:var(--ink);color:var(--bg)}
+.tag{position:fixed;bottom:28px;left:40px;color:var(--mut);font-size:.8em}
+</style></head><body>
+<div class="top"><div class="brand"><i></i>Living Room Live</div><div style="display:flex;gap:1em;align-items:center"><div class="mini" id="mini"></div><button class="tog" onclick="document.body.classList.toggle('dark')">Light / dark</button></div></div>
+<div class="tag">Concept C · Streamline · placeholder content</div>
+<section class="scr on" id="home"><div class="hero">
+  <div class="feat"><small>TONIGHT'S PICK</small><h1>Party Mode</h1><p style="max-width:24em;opacity:.95;margin-bottom:1.2em">A full night of games picked for you, with points that carry over.</p><button class="go">Start the night</button></div>
+  <div class="list" id="list"></div></div></section>
+<section class="scr" id="question"><div class="qwrap">
+  <div class="qmain"><div class="meta"><span>Sample Game</span>·<span>Question 3 of 10</span></div><div class="qtext">This is where the question goes, set in big clean type.</div><div class="prog"><i></i></div>
+  <div class="choices"><div class="c">Sample answer one</div><div class="c">Sample answer two</div><div class="c">Sample answer three</div><div class="c">Sample answer four</div></div></div>
+  <div class="side"><h2>PHONES</h2><div id="side"></div></div></div></section>
+<section class="scr" id="scores"><div class="rank" id="rank"></div></section>
+<section class="scr" id="winner"><div class="winwrap"><div class="bigp" style="--c:#ff5a36">K</div><div class="big">Klo wins</div><p style="color:var(--mut)">9 points · 3 steals · longest streak</p><button class="go" style="background:var(--ink);color:var(--bg);align-self:center">Play again</button></div></section>
+<nav><button class="on" data-s="home">Home</button><button data-s="question">Question</button><button data-s="scores">Scores</button><button data-s="winner">Winner</button></nav>
+<script>
+const P=[['D','Dallas','#5a4bff'],['K','Klo','#ff5a36'],['S','Skie','#e0a800'],['H','Khai\'l','#1fa971'],['M','Mom','#c14fd6']];
+mini.innerHTML=P.map(p=>'<div class="p" style="--c:'+p[2]+'">'+p[0]+'</div>').join('');
+const G=[['🎵','Sample Game 1','Music','#ff5a36'],['🎬','Sample Game 2','Movies','#5a4bff'],['🧠','Sample Game 3','Trivia','#e0a800'],['📱','Sample Game 4','Phones','#1fa971'],['🎲','Sample Game 5','Family','#c14fd6'],['🃏','Sample Game 6','All-around','#ff5a36']];
+list.innerHTML=G.map(g=>'<div class="g" style="--c:'+g[3]+'"><div class="ic">'+g[0]+'</div><b>'+g[1]+'</b><span>'+g[2]+'</span></div>').join('');
+side.innerHTML=P.map((p,i)=>'<div class="st'+(i==2?' buzz':'')+'"><div class="p" style="--c:'+p[2]+'">'+p[0]+'</div>'+p[1]+'<em>'+(i==2?'Buzzed!':i==4?'Thinking':'Answered')+'</em></div>').join('');
+const S=[3,9,6,4,7];const o=P.map((p,i)=>[p,S[i]]).sort((a,b)=>b[1]-a[1]);
+rank.innerHTML=o.map((x,i)=>'<div class="rk"><span class="n">'+(i+1)+'</span><div class="p" style="width:2.6em;height:2.6em;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;background:'+x[0][2]+'">'+x[0][0]+'</div><div class="bar"><i style="--c:'+x[0][2]+'" data-w="'+x[1]/9*100+'%"></i></div><span class="sc">'+x[1]+'</span></div>').join('');
+function go(s){document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x.id===s));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));document.querySelectorAll('.rk .bar i').forEach(b=>b.style.width=s==='scores'?b.dataset.w:0);}
+document.querySelector('nav').onclick=e=>e.target.dataset.s&&go(e.target.dataset.s);
+document.querySelectorAll('.g,.go').forEach(c=>c.addEventListener('click',()=>{if(c.closest('#home'))go('question')}));document.querySelectorAll('.c').forEach(c=>c.onclick=()=>go('scores'));
+</script></body></html>
