@@ -1,6 +1,6 @@
 # Living Room Live: overnight project progress
 
-Last updated: 2026-12-12 02:35 ET (session 1 finished)
+Last updated: 2026-12-12 overnight (session 1, second round finished)
 Status: FINISHED (REPORT.md written). Scheduled runs: nothing left to do without Dallas's answers to REPORT.md section G. Skip.
 
 ## Rules (from Dallas)
@@ -41,5 +41,6 @@ Status: FINISHED (REPORT.md written). Scheduled runs: nothing left to do without
 - Full test rerun after crowd + music: 0 errors, practice saved nothing. Pushed to main.
 - SFX: new "TV studio" style (real bells, brass, CC0) in sounds/show/, option in Sound effects. Not made the default (Dallas decides). Preview page also covers SFX now. Fixed bug: long crowd takes threw (stop before start).
 - Redesign concepts DONE: preview/concepts/ (index, prime-time, tabletop, streamline), placeholder content only.
-- Content check: 1,546 items, 0 duplicates, nothing replaced. Retest: 4 full runs, 0 errors. REPORT.md written. DONE.
+- Content check: 1,546 items, 0 duplicates, nothing replaced. Retest: 4 full runs, 0 errors. REPORT.md written.
+- Round 2 (Dallas allowed cdn.freesound.org and asked for 4 features): Freesound takes saved in sounds/crowd/fs, Party Mode night recap (phase 'recap'), per-game music (CATMUS/GAMEMUS, S.snd.gameAuto), phone win screen (view k:'won', phoneWin), Picture Reveal (data8.js, prStart/prLoad/prHTML). Full run 5: 0 errors. Sweep of 196 screens at 2 TV sizes: clean. REPORT.md rewritten. DONE.
 - (old) music research (freepd CC0 / incompetech CC BY), SFX review, then redesign concepts (phase 6), content review, retest, REPORT.md.
