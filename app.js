@@ -480,6 +480,32 @@ function announce(t, sub) {
   document.body.appendChild(d); sfx.whoosh(); tone(220, .3, 'sawtooth', .05, .05);
   annT = setTimeout(() => { d.remove(); if (annEl === d) annEl = null; }, 1700);
 }
+// crowd demo: a pretend 30-second game on top of the real screen, so the crowd can be heard in context. It never touches scores or saves.
+let CDT = [], cdEl = null;
+function crowdDemo() {
+  CDT.forEach(clearTimeout); CDT = []; if (cdEl) cdEl.remove();
+  const ids = S.players.slice(0, 3).map(p => p.id), pl = ids.map(P), sc = ids.map(() => 0);
+  const d = cdEl = document.createElement('div'); d.className = 'cdemo';
+  d.innerHTML = '<div class="cdbox"><div class="cdtop"><b>Crowd demo</b><span>Pretend game · nothing saves</span><button class="btn sm" data-cd="close">Close</button></div>' +
+    '<div class="cdq">Sample question goes here</div><div class="cdlab"></div><div class="cdcap"></div>' +
+    '<div class="cdsc">' + pl.map((p, i) => '<div class="cdp" style="--c:' + p.color + '">' + av(p, '2.6em') + '<b>' + esc(p.name) + '</b><span id="cds' + i + '">0</span></div>').join('') + '</div>' +
+    '<div class="cdend"><button class="btn main" data-cd="again">▶ Watch again</button><button class="btn" data-cd="close">Close</button></div></div>';
+  document.body.appendChild(d);
+  d.onclick = e => { const b = e.target.closest('[data-cd]'); if (!b) return; if (b.dataset.cd === 'again') crowdDemo(); else { CDT.forEach(clearTimeout); CDT = []; d.remove(); cdEl = null; } };
+  const nm = i => pl[i] ? pl[i].name : 'Player ' + (i + 1);
+  const step = (t, lab, cap, fn) => CDT.push(setTimeout(() => { if (cdEl !== d) return; d.querySelector('.cdlab').textContent = lab; const c = d.querySelector('.cdcap'); c.textContent = cap; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); fn && fn(); }, t));
+  const pts = (i, n) => { sc[i] += n; const e = d.querySelector('#cds' + i); if (e) { e.textContent = sc[i]; e.parentNode.classList.remove('bump'); void e.offsetWidth; e.parentNode.classList.add('bump'); } };
+  const c = k => { crowdAt = 0; crowd(k); };
+  sfx.whoosh();
+  step(1500, 'RIGHT ANSWER', nm(0) + ' got it right!', () => { pts(0, 1); sfx.ding(); c('correct'); });
+  step(5500, 'WRONG ANSWER', nm(1) + ' missed it', () => { sfx.buzz(); c('aww'); });
+  step(9500, 'RIGHT ANSWER', nm(1) + ' got the next one!', () => { pts(1, 1); sfx.ding(); c('correct'); });
+  step(13000, 'NEW LEADER', nm(1) + ' takes the lead!', () => { pts(1, 1); sfx.ding(); setTimeout(() => { if (cdEl === d) c('ooh'); }, 900); });
+  step(17500, 'STEAL', (pl[2] ? nm(2) : nm(0)) + ' stole a point from ' + nm(1) + '!', () => { pts(pl[2] ? 2 : 0, 1); pts(1, -1); c('gasp'); });
+  step(21500, 'FUNNY REVEAL', 'A funny answer gets revealed', () => c('laugh'));
+  step(26000, 'WINNER', nm(1) + ' wins!', () => { sfx.fanfare(); c('cheer'); confetti(120); });
+  CDT.push(setTimeout(() => { if (cdEl === d) d.classList.add('done'); }, 32000));
+}
 // confetti burst on a canvas over everything
 function confetti(n, colors) {
   if (ROLE !== 'tv' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -767,6 +793,7 @@ function renderSound() {
     (T('crowd') ? '<div class="row"><b>Crowd reactions</b><div class="seg"><button class="' + (s.crowd !== false ? 'on' : '') + '" data-a="crowdset" data-v="1">On</button><button class="' + (s.crowd === false ? 'on' : '') + '" data-a="crowdset" data-v="0">Off</button></div></div>' +
       '<div class="row"><b>Crowd style</b><div class="seg"><button class="' + (s.crowdStyle !== 'old' ? 'on' : '') + '" data-a="crowdstyle" data-v="rec">Real crowd (new)</button><button class="' + (s.crowdStyle === 'old' ? 'on' : '') + '" data-a="crowdstyle" data-v="old">Old (made in code)</button></div></div>' +
       '<div class="row"><b>Crowd volume</b><input type="range" min="0" max="1.5" step="0.05" value="' + (s.cv == null ? 1 : s.cv) + '" data-snd="cv" style="width:220px"></div>' +
+      '<div class="row"><button class="btn main" data-a="cdemo">▶ Watch the crowd in a game</button><span class="mut" style="font-size:.8em">A 30-second pretend game. Nothing saves.</span></div>' +
       '<div class="row">' + [['correct','Right answer'],['aww','Wrong answer'],['ooh','New leader'],['gasp','Steal / sudden death'],['laugh','Funny reveal'],['cheer','Winner'],['podium','Podium']].map(k => '<button class="btn sm" data-a="crowdtry" data-v="' + k[0] + '">▶ ' + k[1] + '</button>').join('') + '</div>' +
       '<p class="mut" style="font-size:.8em">Real recorded crowds. Each moment has its own reaction, and most have a few takes so they don\'t repeat. Credits are in CREDITS.md.</p>' : '') +
     (T('fx') ? '<div class="row"><button class="btn sm" data-a="fxall" data-v="studio">Make everything TV studio</button><button class="btn sm" data-a="fxall" data-v="show">Make everything Game show</button><button class="btn sm" data-a="fxall" data-v="arcade">Make everything Arcade</button><button class="btn sm" data-a="sndreset">Back to the defaults</button></div>' : '') +
@@ -1732,6 +1759,7 @@ function act(a, v, el) {
     case 'gameauto': SND().gameAuto = v === '1'; save(); break;
     case 'crowdset': SND().crowd = v === '1'; save(); break;
     case 'crowdtry': unlockAudio(); crowdAt = 0; crowd(v); return;
+    case 'cdemo': unlockAudio(); crowdDemo(); return;
     case 'crowdstyle': SND().crowdStyle = v; save(); break;
     case 'sndreset': S.snd = SND0(); save(); unlockAudio(); FXG.gain.value = S.snd.sv; MUS.track = undefined; break;
     case 'mode': S.mode = v; save(); break;
