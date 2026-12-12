@@ -414,7 +414,7 @@ function musTrack() {
   if (V === 'game' && G && ['song','whose','charades','karaoke'].includes(G.g.id)) return null; // songs come from the phone
   if (V === 'sd') return s.sd && TRACKS[s.sd] ? s.sd : 'tense';
   if (V === 'win') return 'win';
-  if (V === 'party') { const ph = S.party && S.party.phase; return ph === 'podium' || ph === 'awards' ? 'win' : s.party; }
+  if (V === 'party') { const ph = S.party && S.party.phase; return ph === 'podium' || ph === 'awards' || ph === 'recap' ? 'win' : s.party; }
   if (V === 'game') return s.game === 'off' ? null : s.game;
   if (V === 'howto' && inParty()) return s.party;
   return s.menu === 'off' ? null : s.menu;
@@ -2031,7 +2031,7 @@ function gamePicker(cb) {
 // ----- party state -----
 function partySides() { const p = S.party; return p ? p.sides.filter(s => !s.left).map(s => ({ id: s.id, name: s.name, color: s.color, members: s.members.slice() })) : []; }
 const pside = id => S.party.sides.find(s => s.id === id);
-const newPS2 = () => ({ wins: 0, seconds: 0, pts: 0, trivia: 0, music: 0, liar: 0, steals: 0, used: 0, lost: 0, events: 0, worst: 0, finalWin: 0 });
+const newPS2 = () => ({ wins: 0, seconds: 0, pts: 0, trivia: 0, music: 0, liar: 0, steals: 0, used: 0, lost: 0, events: 0, worst: 0, finalWin: 0, streak: 0, best: 0 });
 function standing() { const p = S.party; return p.sides.slice().sort((a, b) => (p.stars[b.id] || 0) - (p.stars[a.id] || 0) || (p.pts[b.id] || 0) - (p.pts[a.id] || 0)); }
 function pLeader() { const st = standing().filter(s => !s.left), p = S.party; if (!st.length) return null; const a = st[0], b = st[1]; if (!(p.stars[a.id] || 0)) return null; if (b && (p.stars[b.id] || 0) === (p.stars[a.id] || 0) && (p.pts[b.id] || 0) === (p.pts[a.id] || 0)) return null; return a.id; }
 function partyLeaderText() { const p = S.party; if (!p) return ''; const l = pLeader(); return l ? pside(l).name + ' leads with ' + p.stars[l] + ' stars' : 'Anybody\'s party'; }
@@ -2068,9 +2068,11 @@ function partyAfterGame() {
     ps.pts += r.s || 0; ps.steals += st.steals || 0; ps.used += st.used || 0;
     if (g && g.cat === 'trivia') ps.trivia += r.s || 0; if (MUSIC_G.includes(e.gid)) ps.music += r.s || 0; if (LIAR_G.includes(e.gid)) ps.liar += r.s || 0;
     if (r.place === 0 && r.s > 0) { ps.wins++; if (last) ps.finalWin++; } else if (r.place === 1) ps.seconds++;
+    if (r.place === 0 && r.s > 0) { ps.streak = (ps.streak || 0) + 1; ps.best = Math.max(ps.best || 0, ps.streak); } else ps.streak = 0;
     if (r.bonus) notes.push('JACKPOT! ' + r.n + ' gets ' + r.bonus + ' bonus stars');
     if ((st.steals || 0) >= 2) p.hl.push(r.n + ' stole ' + st.steals + ' times in ' + e.g);
   });
+  (p.tl = p.tl || []).push({ g: e.g, w: rows.filter(r => r.place === 0 && r.s > 0).map(r => r.id) });
   // power-up drops (up to chance)
   const perfect = N > 1 && rows.filter(r => r.s > 0).length === 1;
   rows.forEach(r => {
@@ -2198,6 +2200,14 @@ function renderParty() {
     const aw = partyAwards();
     h = '<h2 class="ph">Party awards</h2><div class="awards">' + aw.map((a, i) => '<div class="aw" style="animation-delay:' + i * .25 + 's"><span class="tag">' + esc(a.name) + '</span><div class="row" style="justify-content:center;gap:.3em">' + a.who.map(id => sav(pside(id), '2.4em', 'cheer')).join('') + '</div><b>' + esc(a.who.map(id => pside(id).name).join(' & ')) + '</b><small>' + esc(a.why) + '</small></div>').join('') + '</div>' +
       (p.hl.length ? '<div class="notes" style="margin-top:1em"><b>Highlights</b>' + p.hl.slice(-8).map(x => '<div>' + esc(x) + '</div>').join('') + '</div>' : '');
+    ctr = '<button class="btn main big2" data-a="precap">Night recap ▶</button>';
+  } else if (p.phase === 'recap') {
+    const st = standing(), ps = id => p.ps[id] || newPS2(), fr = {}; st.forEach((x, i) => fr[x.id] = i);
+    const cols = [['Stars', id => (p.stars[id] || 0) + '★'], ['Games won', id => ps(id).wins], ['2nd places', id => ps(id).seconds], ['Points', id => p.pts[id] || 0], ['Steals', id => ps(id).steals], ['Power-ups used', id => ps(id).used], ['Best win streak', id => ps(id).best || 0], ['Spots climbed', id => Math.max(0, (ps(id).worst || 0) - fr[id])]];
+    const best = cols.map(c => { const v = st.map(x => parseFloat(c[1](x.id)) || 0); return Math.max(...v); });
+    h = '<h2 class="ph">Night recap</h2><div class="recap"><table><tr><th></th>' + cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr>' +
+      st.map(x => '<tr style="--c:' + x.color + '"><td class="rn"><div class="rnw">' + sav(x, '1.8em') + '<b>' + esc(x.name) + '</b></div></td>' + cols.map((c, i) => { const v = c[1](x.id), n = parseFloat(v) || 0; return '<td' + (n > 0 && n === best[i] ? ' class="rbest"' : '') + '>' + v + '</td>'; }).join('') + '</tr>').join('') + '</table>' +
+      ((p.tl || []).length ? '<div class="tline"><span class="mut">Game by game</span>' + p.tl.map((t, i) => '<div class="tg" title="' + esc(t.g) + '"><small>' + (i + 1) + '</small><span>' + esc(t.g) + '</span><div class="row" style="gap:.15em;justify-content:center">' + (t.w.length ? t.w.map(id => { const sd = pside(id); return sd ? sav(sd, '1.5em') : ''; }).join('') : '<i class="mut">nobody</i>') + '</div></div>').join('') + '</div>' : '') + '</div>';
     ctr = '<button class="btn main big2" data-a="pfinish">Finish & save the party</button>';
   }
   app.innerHTML = topBar('Party', p.phase === 'next', '<span class="prog">' + (p.phase === 'intro' || p.phase === 'spin' ? 'Starting' : 'Game ' + Math.min(p.idx + (p.phase === 'next' ? 1 : 0), p.list.length) + ' of ' + p.list.length) + '</span>') + '<div class="stage pstage">' + h + '</div><div class="bar">' + ctr + '</div>';
@@ -2231,7 +2241,7 @@ function partyAwards() {
 }
 function finishParty() {
   const p = S.party, wins = partyWinners();
-  const rec = { id: p.id, ts: p.ts, end: Date.now(), deck: p.deck, games: p.list.slice(0, p.idx), sides: p.sides.map(s => ({ id: s.id, n: s.name, c: s.color, m: s.members, stars: p.stars[s.id] || 0, pts: p.pts[s.id] || 0 })), w: wins, awards: partyAwards().map(a => ({ name: a.name, who: a.who })), hl: p.hl.slice(-12) };
+  const rec = { id: p.id, ts: p.ts, end: Date.now(), deck: p.deck, games: p.list.slice(0, p.idx), sides: p.sides.map(s => ({ id: s.id, n: s.name, c: s.color, m: s.members, stars: p.stars[s.id] || 0, pts: p.pts[s.id] || 0 })), w: wins, awards: partyAwards().map(a => ({ name: a.name, who: a.who })), hl: p.hl.slice(-12), tl: (p.tl || []).slice(0, 40) };
   if (!PRACTICE && rec.games.length) { S.parties.push(rec); if (S.parties.length > 200) S.parties.shift(); }
   S.party = null; save(); V = 'home'; toast(rec.games.length ? 'Party saved to the Hall of Fame!' : 'Party ended');
 }
@@ -2300,6 +2310,7 @@ const PACT = {
   pskipg: () => { const p = S.party, pool = PARTY_IDS().filter(id => !p.list.includes(id)); const src = pool.length ? pool : PARTY_IDS(); p.list[p.idx] = src[rnd(src.length)]; save(); sfx.whoosh(); },
   pend: () => ask('End the party early?', 'The podium uses the stars everyone has right now.', [{ t: 'End it', main: 1, fn: () => { S.party.phase = 'podium'; save(); V = 'party'; render(); setTimeout(podiumShow, 60); } }, { t: 'Keep partying' }]),
   pawards: () => { S.party.phase = 'awards'; save(); sfx.fanfare(); },
+  precap: () => { S.party.phase = 'recap'; save(); sfx.whoosh(); },
   pfinish: () => finishParty(),
   pafter: () => partyAfterGame()
 };
@@ -2350,7 +2361,7 @@ function primaryGo() {
   if (V === 'party' && S.party) { const p = S.party, ev = p.ev;
     if (p.phase === 'spin') return act(p.spinRes ? 'pspinnext' : 'pwheel');
     if (p.phase === 'event') { if (ev && ev.stage === 'show') return act('pevgo'); if (ev && ev.stage === 'done') return act('pevdone'); return; }
-    const m = { intro: 'pspin', next: 'pgo', results: 'pnext', podium: 'pawards', awards: 'pfinish' }; if (m[p.phase]) return act(m[p.phase]); }
+    const m = { intro: 'pspin', next: 'pgo', results: 'pnext', podium: 'pawards', awards: 'precap', recap: 'pfinish' }; if (m[p.phase]) return act(m[p.phase]); }
 }
 function pub(force) {
   if (!room || ROLE !== 'tv') return;
