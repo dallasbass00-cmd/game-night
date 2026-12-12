@@ -81,5 +81,6 @@ GN.jingles = [
   { name: 'Boss Level', n: [196,262,330,392,523,659] }
 ];
 
-GN.iconChoices = ['crown','popcorn','hat','ball','mic','star','ghost','pizza','rocket','cat','llama','toaster','money','trophy','plumbob','skull','note','face','cube','swords','dice','eye'];
-GN.colorChoices = ['#ff6b2c','#ff5fa2','#8a5cff','#19c37d','#ffc531','#2ee6d6','#4ad7ff','#ff4040','#a3e635','#f472b6','#c084fc','#fb923c'];
+GN.iconChoices = ['crown','popcorn','hat','ball','mic','star','ghost','pizza','rocket','cat','llama','toaster','money','trophy','plumbob','skull','note','face','cube','swords','dice','eye','reel','mask','nose','board','slides','wheel','card','act','podium','scale','grid','three','point','rank','bracket','tv','phone'];
+GN.colorChoices = ['#ff4040','#ff6b2c','#fb923c','#ffb300','#ffc531','#fde047','#a3e635','#4ade80','#19c37d','#0f766e','#2ee6d6','#22d3ee','#4ad7ff','#3b82f6','#2563eb','#6366f1','#8a5cff','#a855f7','#c084fc','#e879f9','#f472b6','#ff5fa2','#e11d48','#9f1239','#78350f','#a16207','#94a3b8','#64748b','#ffffff','#e5e7eb','#1f2937','#000000','#bef264','#5eead4','#fda4af','#fcd34d'];
+GN.emojiChoices = ['😎','🤠','🥶','😈','👻','🤖','👽','🤡','💀','🎃','🦁','🐯','🐻','🐼','🐨','🐸','🐵','🦊','🐶','🐱','🦄','🐲','🦈','🐙','🦋','🐝','🔥','⚡','🌈','⭐','🌙','☀️','👑','💎','🏀','🎮','🎧','🎤','🎬','🍕','🍩','🌮','🍓','🥑','🧃','🛹','🛴','🚀','💸','🧠','👀','💅','🫶','✌️','🙃','🤓','🥳','😤','🤫','🫡'];

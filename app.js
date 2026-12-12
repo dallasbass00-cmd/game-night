@@ -12,7 +12,7 @@ const app = $('#app');
 
 // ---------- saved state ----------
 const KEY = 'gn-save-v1';
-const fresh = () => ({ ts: 0, present: ['D','K','S','H','M'], mode: 'ffa', teams: {D:'A',K:'B',S:'A',H:'B',M:'B'}, teamCount: 2, teamDefs: {}, teamPresets: [], players: null, history: [], parties: [], party: null, lastEnd: {}, lastTurn: {}, music: true, showHidden: false, diff: 'mix', used: {}, rule: null, feud: {}, songMode: 'title' });
+const fresh = () => ({ ts: 0, present: ['D','K','S','H','M'], mode: 'ffa', teams: {D:'A',K:'B',S:'A',H:'B',M:'B'}, teamCount: 2, teamDefs: {}, teamPresets: [], players: null, history: [], parties: [], party: null, lastEnd: {}, lastTurn: {}, zoom: 1, music: true, showHidden: false, diff: 'mix', used: {}, rule: null, feud: {}, songMode: 'title' });
 let S = fresh();
 // family profiles become editable copies; new players can be added
 function ensurePlayers() {
@@ -24,6 +24,8 @@ function ensurePlayers() {
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j) S = Object.assign(fresh(), j); } catch (e) {}
 ensurePlayers();
 const visPlayers = () => S.players.filter(p => !p.hidden);
+const applyZoom = () => { try { document.documentElement.style.setProperty('--z', S.zoom || 1); } catch (e) {} };
+applyZoom();
 let db = null, saveT = 0;
 // ---------- practice mode ----------
 let PRACTICE = false, REAL = null;
@@ -405,7 +407,12 @@ function wheelTicks(totalDeg, slices) {
     setTimeout(() => sfx.tick(), t);
   }
 }
-const av = (p, size, cls) => '<div class="av' + (cls ? ' ' + cls : '') + '" style="--c:' + p.color + (size ? ';width:' + size + ';height:' + size : '') + '">' + (IC[p.icon] || IC.star) + '</div>';
+const avbg = p => p.bg === 'grad' && p.color2 ? 'linear-gradient(135deg,' + p.color + ',' + p.color2 + ')' : p.color;
+const avInner = p => p.avt === 'photo' && p.photo ? '<img src="' + p.photo + '" alt="">' : p.avt === 'emoji' && p.emoji ? '<span class="emo">' + esc(p.emoji) + '</span>' : (IC[p.icon] || IC.star);
+const av = (p, size, cls) => '<div class="av ring-' + (p.ring || 'solid') + (cls ? ' ' + cls : '') + '" style="--c:' + p.color + ';--avbg:' + avbg(p) + (size ? ';width:' + size + ';height:' + size : '') + '">' + avInner(p) + '</div>';
+const NFONTS = { def: ['Normal', ''], bungee: ['Bungee', "'Bungee'"], fredoka: ['Fredoka', "'Fredoka'"], bangers: ['Bangers', "'Bangers'"], creep: ['Creepster', "'Creepster'"], lime: ['Limelight', "'Limelight'"], rye: ['Rye', "'Rye'"], oswald: ['Oswald', "'Oswald'"] };
+const nf = p => p && p.font && NFONTS[p.font] && NFONTS[p.font][1] ? ' style="font-family:' + NFONTS[p.font][1] + ',sans-serif"' : '';
+const pname = id => { const p = P(id); return '<span class="pn"' + nf(p) + '>' + esc(p.name) + '</span>'; };
 // a side's picture: the player's avatar, or a stack of avatars for a team
 const sav = (s, size, cls) => s.members.length === 1 ? av(P(s.members[0]), size, cls) : '<div class="stack' + (cls ? ' ' + cls : '') + '" style="--c:' + s.color + '">' + s.members.slice(0, 4).map(m => av(P(m), size ? 'calc(' + size + ' * .7)' : '2.2em')).join('') + '</div>';
 const icon = n => IC[n] || IC.star;
@@ -504,8 +511,19 @@ const gameById = id => GAMES.find(g => g.id === id);
 // ---------- views ----------
 let V = 'home', VC = null, G = null, ROLE = 'tv', timer = null, HT = null, W = null, SDI = null, EP = null, HALL = 'board';
 
+const SCR = {}; let scrKey = null;
 function render() {
-  if (ROLE === 'remote') return renderRemote();
+  const st0 = app.querySelector('.stage, .remote'); if (st0 && scrKey) SCR[scrKey] = st0.scrollTop;
+  if (ROLE === 'remote') { renderRemote(); const r = app.querySelector('.remote'); if (r && SCR.remote) r.scrollTop = SCR.remote; scrKey = 'remote'; return; }
+  renderInner();
+  const key = V + '|' + (VC || '') + '|' + (V === 'hall' ? HALL : '') + '|' + (V === 'party' && S.party ? S.party.phase : '') + '|' + (V === 'game' && G ? G.g.id + ':' + (G.st && G.st.n) : '');
+  const st1 = app.querySelector('.stage'); if (st1 && SCR[key] && (key === scrKey || V === 'setup' || V === 'pick' || V === 'hall')) st1.scrollTop = SCR[key];
+  scrKey = key;
+  if (V !== 'game' && V !== 'sd') stopClip();
+  countUps(); musSync();
+  pub();
+}
+function renderInner() {
   if (V === 'game' && G) renderGame();
   else if (V === 'howto' && HT) renderHowto();
   else if (V === 'sd' && M && SDI) renderSD();
@@ -518,9 +536,6 @@ function render() {
   else if (V === 'party' && inParty()) renderParty();
   else if (V === 'psetup') renderPartySetup();
   else { V = 'home'; renderHome(); }
-  if (V !== 'game' && V !== 'sd') stopClip();
-  countUps(); musSync();
-  pub();
 }
 
 function topBar(title, back, extra) {
@@ -538,7 +553,7 @@ function renderHome() {
   const sd = liveSides(), lb = leaderboard().filter(r => r.games).slice(0, 5), p = S.party;
   app.innerHTML = topBar('', false) +
     '<div class="stage"><div class="home"><div class="homeL">' +
-    '<div class="marq"><h1>Game Night</h1><small>LIVE FROM THE LIVING ROOM</small></div>' +
+    '<div class="marq"><h1>Living Room Live</h1><small>THE FAMILY GAME NIGHT</small></div>' +
     (p ? '<button class="partybtn" data-a="presume">' + IC.star + '<div><b>Resume the party</b><span>Game ' + Math.min(p.list.length, p.idx + 1) + ' of ' + p.list.length + ' · ' + esc(partyLeaderText()) + '</span></div></button>'
        : '<button class="partybtn" data-a="psetup">' + IC.star + '<div><b>Party Mode</b><span>A bunch of games in a row. Win games, earn stars, crazy events in between.</span></div></button>') +
     '<div class="cats">' + CATS.map((c, i) => '<button class="cat" style="animation-delay:' + i * .06 + 's" data-a="cat" data-v="' + c.id + '">' + icon(c.icon) + '<div><b>' + esc(c.name) + '</b><span>' + esc(c.blurb) + ' (' + GAMES.filter(g => g.cat === c.id).length + ')</span></div></button>').join('') + '</div>' +
@@ -568,7 +583,7 @@ function renderSetup() {
   let h = topBar('Players & teams', true) + '<div class="stage"><div class="setup">' +
     '<div><h3>Who\'s playing?</h3><p class="mut" style="margin:.2em 0 .6em;font-size:.8em">Tap someone to add or remove them. Tap Edit to change their name, color, icon, or win song.' + (S.mode === 'teams' ? ' Tap the team button to move them.' : '') + '</p><div class="row">' +
     list.map(p => { const on = S.present.includes(p.id);
-      return '<div class="pcard' + (on ? ' on' : '') + (p.hidden ? ' hid' : '') + '" style="--c:' + p.color + '"><button data-a="toggle" data-v="' + p.id + '" style="display:flex;flex-direction:column;align-items:center;gap:.3em">' + av(p) + '<b style="font-family:var(--hf);font-weight:400">' + esc(p.name) + '</b>' + (p.guest ? '<small class="gtag">GUEST</small>' : '') + (p.tag ? '<small>' + esc(p.tag) + '</small>' : '') + ((p.good || []).length ? '<small>Strong at: ' + esc(p.good.join(', ')) + '</small>' : '') + '</button>' +
+      return '<div class="pcard' + (on ? ' on' : '') + (p.hidden ? ' hid' : '') + '" style="--c:' + p.color + '"><button data-a="toggle" data-v="' + p.id + '" style="display:flex;flex-direction:column;align-items:center;gap:.3em">' + av(p) + '<b style="font-family:var(--hf);font-weight:400"><span' + nf(p) + '>' + esc(p.name) + '</span></b>' + (p.guest ? '<small class="gtag">GUEST</small>' : '') + (p.tag ? '<small>' + esc(p.tag) + '</small>' : '') + ((p.good || []).length ? '<small>Strong at: ' + esc(p.good.join(', ')) + '</small>' : '') + '</button>' +
         '<div class="row" style="justify-content:center;gap:.3em">' + (S.mode === 'teams' && on ? '<button class="btn sm team" style="border-color:' + tdef(teamOf(p.id)).color + '" data-a="team" data-v="' + p.id + '">' + esc(tdef(teamOf(p.id)).name || 'Team ' + teamOf(p.id)) + '</button>' : '') + '<button class="btn sm" data-a="editp" data-v="' + p.id + '">Edit</button></div></div>'; }).join('') +
     '<button class="pcard addp" data-a="addp">' + '<span class="plus">+</span><b style="font-family:var(--hf);font-weight:400">Add player</b><small>Guests or new regulars</small></button></div>' +
     (hidden ? '<button class="btn sm" style="margin-top:.6em" data-a="showhid">' + (S.showHidden ? 'Hide' : 'Show') + ' hidden guests (' + hidden + ')</button>' : '') + '</div>' +
@@ -582,6 +597,7 @@ function renderSetup() {
   }
   h += '<div class="row"><b>Difficulty</b><div class="seg">' + [['mix','Mix'],[1,'Easy'],[2,'Medium'],[3,'Hard']].map(d => '<button class="' + (S.diff == d[0] ? 'on' : '') + '" data-a="diff" data-v="' + d[0] + '">' + d[1] + '</button>').join('') + '</div>' +
     '<b style="margin-left:1em">Music</b><div class="seg"><button class="' + (S.music ? 'on' : '') + '" data-a="music">On</button><button class="' + (S.music ? '' : 'on') + '" data-a="music">Off</button></div><button class="btn sm" data-a="sound">' + IC.note + ' Sound settings</button></div>' +
+    '<div class="row"><b>Screen size</b><div class="seg">' + [[.8,'Small'],[.9,'Medium'],[1,'Normal'],[1.15,'Big'],[1.3,'Huge']].map(z => '<button class="' + (Math.abs((S.zoom || 1) - z[0]) < .01 ? 'on' : '') + '" data-a="zoom" data-v="' + z[0] + '">' + z[1] + '</button>').join('') + '</div><span class="mut" style="font-size:.75em">Makes everything bigger or smaller on this screen.</span></div>' +
     '<div class="row"><button class="btn" data-a="resetused">Forget played questions</button><button class="btn alt" data-a="fullreset">Full reset</button><button class="btn" data-a="clearhall">Clear Hall of Fame</button><button class="btn" data-a="remote">' + IC.phone + ' Switch this device to host remote</button></div>' +
     '<p class="mut" style="font-size:.75em">Players, teams, played questions, survey answers, and the Hall of Fame all save automatically.</p>' +
     '</div></div>';
@@ -591,20 +607,32 @@ function renderSetup() {
 let EPD = null;
 function renderEditPlayer() {
   D.applyTheme('hub');
-  const p = EPD, isNew = EP === 'new', fam = D.players.some(x => x.id === p.id);
-  app.innerHTML = topBar(isNew ? 'New player' : 'Edit ' + p.name, true) + '<div class="stage"><div class="editp">' +
-    '<div class="eprev">' + av(p, '7em', 'cheer') + '<b>' + esc(p.name || 'New player') + '</b><small>' + esc(p.tag || '') + '</small></div>' +
+  const p = EPD, isNew = EP === 'new', fam = D.players.some(x => x.id === p.id), avt = p.avt || 'icon';
+  const sw = (key, act) => '<div class="row swrow">' + D.colorChoices.map(c => '<button class="swatch' + (p[key] === c ? ' on' : '') + '" style="background:' + c + '" data-a="' + act + '" data-v="' + c + '" aria-label="Color ' + c + '"></button>').join('') + '<label class="cpick" title="Pick any color"><input type="color" data-epc="' + key + '" value="' + esc(p[key] || '#ff6b2c') + '">+</label></div>';
+  let avPick = '';
+  if (avt === 'icon') avPick = '<div class="icgrid">' + D.iconChoices.filter(n => IC[n]).map(n => '<button class="' + (p.icon === n ? 'on' : '') + '" style="--c:' + p.color + '" data-a="epicon" data-v="' + n + '" aria-label="' + n + '">' + IC[n] + '</button>').join('') + '</div>';
+  else if (avt === 'emoji') avPick = '<div class="icgrid emogrid">' + D.emojiChoices.map(e => '<button class="' + (p.emoji === e ? 'on' : '') + '" style="--c:' + p.color + '" data-a="epemoji" data-v="' + e + '">' + e + '</button>').join('') + '</div><label style="margin-top:.4em">Or type/paste any emoji<input data-ep="emoji" maxlength="8" value="' + esc(p.emoji || '') + '" style="max-width:8em"></label>';
+  else avPick = '<div class="row"><label class="btn">Upload a picture<input type="file" accept="image/*" data-epphoto="1" hidden></label><label class="btn">Take a selfie<input type="file" accept="image/*" capture="user" data-epphoto="1" hidden></label>' + (p.photo ? '<button class="btn sm" data-a="epphotox">Remove picture</button>' : '') + '</div><p class="mut" style="font-size:.75em;margin:.3em 0 0">The picture stays on this laptop only.</p>';
+  app.innerHTML = topBar(isNew ? 'New player' : 'Edit ' + p.name, true) + '<div class="stage top0"><div class="editp">' +
+    '<div class="eprev">' + av(p, '7em', 'cheer') + '<b' + nf(p) + '>' + esc(p.name || 'New player') + '</b><small>' + esc(p.tag || '') + '</small>' + (p.line ? '<i class="vline">"' + esc(p.line) + '"</i>' : '') + '<div class="row" style="justify-content:center;margin-top:.6em"><button class="btn main" data-a="epsave">Save</button><button class="btn sm" data-a="home">Cancel</button></div></div>' +
     '<div class="eform">' +
-    '<label>Name<input data-ep="name" maxlength="18" value="' + esc(p.name) + '" placeholder="Their name"></label>' +
-    '<label>Tagline<input data-ep="tag" maxlength="60" value="' + esc(p.tag || '') + '" placeholder="Something about them"></label>' +
-    '<label>Strong at<input data-ep="good" maxlength="80" value="' + esc((p.good || []).join(', ')) + '" placeholder="Like: movies, music, Roblox"></label>' +
-    '<div><b>Color</b><div class="row" style="gap:.35em;margin-top:.3em">' + D.colorChoices.map(c => '<button class="swatch' + (p.color === c ? ' on' : '') + '" style="background:' + c + '" data-a="epcolor" data-v="' + c + '" aria-label="Color ' + c + '"></button>').join('') + '</div></div>' +
-    '<div><b>Icon</b><div class="icgrid">' + D.iconChoices.filter(n => IC[n]).map(n => '<button class="' + (p.icon === n ? 'on' : '') + '" style="--c:' + p.color + '" data-a="epicon" data-v="' + n + '" aria-label="' + n + '">' + IC[n] + '</button>').join('') + '</div></div>' +
+    '<div class="row two"><label>Name<input data-ep="name" maxlength="18" value="' + esc(p.name) + '" placeholder="Their name"></label><label>Tagline<input data-ep="tag" maxlength="60" value="' + esc(p.tag || '') + '" placeholder="Something about them"></label></div>' +
+    '<div class="row two"><label>Strong at<input data-ep="good" maxlength="80" value="' + esc((p.good || []).join(', ')) + '" placeholder="Like: movies, music, Roblox"></label><label>Victory line <span class="mut" style="font-weight:400">(shows when they win)</span><input data-ep="line" maxlength="50" value="' + esc(p.line || '') + '" placeholder="Like: Too easy!"></label></div>' +
+    '<div><b>Picture</b> <div class="seg" style="margin-left:.4em">' + [['icon','Icon'],['emoji','Emoji'],['photo','Photo']].map(x => '<button class="' + (avt === x[0] ? 'on' : '') + '" data-a="epavt" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' + avPick + '</div>' +
+    '<div><b>Color</b>' + sw('color', 'epcolor') + '</div>' +
+    '<div><b>Background</b> <div class="seg" style="margin-left:.4em"><button class="' + (p.bg !== 'grad' ? 'on' : '') + '" data-a="epbg" data-v="solid">Solid</button><button class="' + (p.bg === 'grad' ? 'on' : '') + '" data-a="epbg" data-v="grad">Two-color fade</button></div>' + (p.bg === 'grad' ? '<div style="margin-top:.3em"><span class="mut" style="font-size:.8em">Second color</span>' + sw('color2', 'epcolor2') + '</div>' : '') + '</div>' +
+    '<div><b>Ring</b><div class="row ringrow">' + ['solid','glow','double','rainbow','dashed','none'].map(r => '<button class="' + ((p.ring || 'solid') === r ? 'on' : '') + '" data-a="epring" data-v="' + r + '">' + av(Object.assign({}, p, { ring: r }), '2.6em') + '<span>' + r.charAt(0).toUpperCase() + r.slice(1) + '</span></button>').join('') + '</div></div>' +
+    '<div><b>Name style</b><div class="row" style="gap:.35em;margin-top:.3em">' + Object.keys(NFONTS).map(k => '<button class="btn sm' + ((p.font || 'def') === k ? ' main' : '') + '" data-a="epfont" data-v="' + k + '" style="font-family:' + (NFONTS[k][1] || 'inherit') + '">' + esc(p.name || NFONTS[k][0]) + '</button>').join('') + '</div></div>' +
     '<div><b>Win song</b> <span class="mut" style="font-size:.8em">(plays when they win)</span><div class="row" style="gap:.35em;margin-top:.3em">' + D.jingles.map((j, i) => '<button class="btn sm' + ((p.jingle || 0) === i ? ' main' : '') + '" data-a="epjingle" data-v="' + i + '">' + esc(j.name) + '</button>').join('') + '</div></div>' +
     (fam ? '' : '<div class="row"><b>Type</b><div class="seg"><button class="' + (p.guest ? 'on' : '') + '" data-a="epguest" data-v="1">Guest</button><button class="' + (p.guest ? '' : 'on') + '" data-a="epguest" data-v="0">Regular</button></div>' +
       (!isNew && p.guest ? '<button class="btn sm" data-a="ephide">' + (p.hidden ? 'Unhide' : 'Hide this guest') + '</button><span class="mut" style="font-size:.75em">Hiding keeps their Hall of Fame history.</span>' : '') + '</div>') +
     '<div class="row"><button class="btn main" data-a="epsave">Save</button><button class="btn" data-a="home">Cancel</button></div>' +
     '</div></div></div>';
+}
+function photoFile(f) {
+  if (!f) return; const rd = new FileReader();
+  rd.onload = () => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'), z = 160; c.width = c.height = z; const k = Math.min(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, (im.width - k) / 2, (im.height - k) / 2, k, k, 0, 0, z, z); EPD.photo = c.toDataURL('image/jpeg', .82); EPD.avt = 'photo'; render(); }; im.src = rd.result; };
+  rd.readAsDataURL(f);
 }
 
 // ---------- sound settings ----------
@@ -718,7 +746,7 @@ function renderWin() {
   D.applyTheme(g.theme);
   const ws = W.ranked.filter(s => W.winners.includes(s.id)), rest = W.ranked.filter(s => !W.winners.includes(s.id)), party = inParty();
   app.innerHTML = topBar(e.g + ': results', false) + '<div class="stage"><div class="winbox">' +
-    '<div class="wtop">' + (ws.length ? ws.map(s => '<div class="wcard" style="--c:' + s.color + '"><div class="crown">' + IC.crown + '</div>' + sav(s, '7em', 'cheer') + '<b>' + esc(s.name) + '</b><span class="wsc" data-cu="' + s.score + '">0</span></div>').join('') : '<div class="q">Nobody scored!</div>') + '</div>' +
+    '<div class="wtop">' + (ws.length ? ws.map(s => '<div class="wcard" style="--c:' + s.color + '"><div class="crown">' + IC.crown + '</div>' + sav(s, '7em', 'cheer') + '<b' + (s.members.length === 1 ? nf(P(s.members[0])) : '') + '>' + esc(s.name) + '</b>' + (s.members.length === 1 && P(s.members[0]).line ? '<i class="vline">"' + esc(P(s.members[0]).line) + '"</i>' : '') + '<span class="wsc" data-cu="' + s.score + '">0</span></div>').join('') : '<div class="q">Nobody scored!</div>') + '</div>' +
     (e.sd ? '<p class="note">Won in sudden death!</p>' : '') +
     (rest.length ? '<div class="wrest">' + rest.map((s, i) => '<div class="wr" style="--c:' + s.color + ';animation-delay:' + (.4 + i * .1) + 's">' + sav(s, '2.4em', 'sad') + '<b>' + esc(s.name) + '</b><span data-cu="' + s.score + '">0</span></div>').join('') + '</div>' : '') +
     '<div class="row" style="justify-content:center;margin-top:1em">' + (party ? '<button class="btn main big2" data-a="pafter">' + IC.star + ' Hand out the stars</button>' :
@@ -1294,6 +1322,13 @@ function act(a, v, el) {
     case 'addp': EP = 'new'; EPD = { id: 'p' + Date.now().toString(36), name: '', tag: '', good: [], color: D.colorChoices[rnd(D.colorChoices.length)], icon: D.iconChoices[rnd(D.iconChoices.length)], jingle: rnd(D.jingles.length), guest: true, hidden: false }; V = 'editp'; break;
     case 'editp': EP = v; EPD = clone(P(v)); EPD.good = EPD.good || []; V = 'editp'; break;
     case 'epcolor': EPD.color = v; break;
+    case 'epcolor2': EPD.color2 = v; break;
+    case 'epavt': EPD.avt = v; if (v === 'emoji' && !EPD.emoji) EPD.emoji = D.emojiChoices[0]; break;
+    case 'epemoji': EPD.emoji = v; sfx.tick(); break;
+    case 'epbg': EPD.bg = v; if (v === 'grad' && !EPD.color2) EPD.color2 = '#ffffff'; break;
+    case 'epring': EPD.ring = v; sfx.tick(); break;
+    case 'epfont': EPD.font = v; break;
+    case 'epphotox': EPD.photo = null; EPD.avt = 'icon'; break;
     case 'epicon': EPD.icon = v; sfx.tick(); break;
     case 'epjingle': EPD.jingle = +v; unlockAudio(); sfx.jingle(+v); break;
     case 'epguest': EPD.guest = v === '1'; break;
@@ -1308,6 +1343,7 @@ function act(a, v, el) {
       save(); sfx.ding(); toast('Saved ' + EPD.name); EP = null; EPD = null; V = 'setup'; break;
     }
     case 'diff': S.diff = v === 'mix' ? 'mix' : +v; save(); break;
+    case 'zoom': S.zoom = +v; applyZoom(); if (!PRACTICE) save(); break;
     case 'sound': V = 'sound'; unlockAudio(); break;
     case 'sndset': { const [k, t] = v.split(':'); SND()[k] = t; save(); MUS.preview = null; unlockAudio(); if (t !== 'off') { MUS.preview = t; clearTimeout(prevT); prevT = setTimeout(() => { MUS.preview = null; musSync(); render(); }, 9000); } MUS.track = undefined; break; }
     case 'sndprev': unlockAudio(); clearTimeout(prevT); MUS.preview = MUS.preview === v ? null : v; MUS.track = undefined; if (MUS.preview) prevT = setTimeout(() => { MUS.preview = null; MUS.track = undefined; musSync(); render(); }, 12000); break;
@@ -1415,10 +1451,12 @@ const peek = on => ev => { const b = ev.target.closest('[data-a="peek"]'); if (!
 app.addEventListener('pointerdown', peek(true)); app.addEventListener('pointerup', peek(false)); app.addEventListener('pointerleave', peek(false), true); app.addEventListener('pointercancel', peek(false));
 app.addEventListener('input', ev => {
   const t = ev.target;
+  if (t.dataset.epc && EPD) { EPD[t.dataset.epc] = t.value; const pv = document.querySelector('.eprev .av'); if (pv) { pv.style.setProperty('--c', EPD.color); pv.style.setProperty('--avbg', avbg(EPD)); } }
   if (t.dataset.ep && EPD) { const k = t.dataset.ep; EPD[k] = k === 'good' ? t.value.split(',').map(x => x.trim()).filter(Boolean) : t.value; const pv = document.querySelector('.eprev b'); if (pv && k === 'name') pv.textContent = t.value || 'New player'; }
   if (t.dataset.snd) { SND()[t.dataset.snd] = +t.value; if (FXG) FXG.gain.value = SND().sv; MUS.track = MUS.track; musSync(); save(); if (t.dataset.snd === 'sv') sfx.ding(); }
   if (t.dataset.tn) { S.teamDefs[t.dataset.tn] = Object.assign({}, S.teamDefs[t.dataset.tn], { name: t.value.slice(0, 24) }); save(); }
 });
+app.addEventListener('change', ev => { const t = ev.target; if (t.dataset.epphoto && t.files && t.files[0]) photoFile(t.files[0]); if (t.dataset.epc && EPD) render(); });
 app.addEventListener('submit', ev => {
   ev.preventDefault();
   if (ev.target.id === 'fform') {
@@ -2074,7 +2112,7 @@ window.__gnTest = { snap: () => snapshot(), showRemote: d => { ROLE = 'remote'; 
 // ============ start ============
 function splash() {
   const o = document.createElement('div'); o.className = 'splash';
-  o.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:1.4em"><div class="marq"><h1>Game Night</h1><small>LIVE FROM THE LIVING ROOM</small></div>' +
+  o.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:1.4em"><div class="marq"><h1>Living Room Live</h1><small>THE FAMILY GAME NIGHT</small></div>' +
     '<div class="row" style="justify-content:center"><button class="btn main" id="stv" style="font-size:1.3em;padding:.6em 1.6em">' + IC.tv + ' This is the TV</button><button class="btn" id="srem" style="font-size:1.1em">' + IC.phone + ' I\'m the host remote</button><button class="btn" id="sprac" style="font-size:1.1em">' + IC.dice + ' Practice run</button></div>' +
     '<p class="mut" style="max-width:34em;font-size:.8em">Tip: put the laptop on the TV in full screen. Space bar reveals and moves on. The host opens this same page on their phone, taps "host remote", and types the code on the TV.</p></div>';
   document.body.appendChild(o);
