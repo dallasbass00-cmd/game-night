@@ -30,6 +30,10 @@ GN.looks = {
     pat: "radial-gradient(ellipse 70% 55% at 50% 115%,#5b1fb3 0%,transparent 70%),radial-gradient(ellipse 35% 80% at 12% -15%,rgba(46,230,255,.16),transparent 60%),radial-gradient(ellipse 35% 80% at 88% -15%,rgba(255,61,139,.16),transparent 60%)" },
   table: { bg: "#14523b", ink: "#fdf6e3", acc: "#f4c430", acc2: "#e2523f", accInk: "#2c2118", hf: "'Caveat Brush'", bf: "'Fredoka'",
     pat: "radial-gradient(ellipse at 50% 40%,#1f6b4f 0%,#14523b 75%),radial-gradient(rgba(0,0,0,.18) 1px,transparent 1px) 0 0/4px 4px" },
+  arcade: { bg: "#07021a", ink: "#e8fff5", acc: "#39ff14", acc2: "#ff2bd6", accInk: "#001a00", hf: "'Press Start 2P'", bf: "'VT323'",
+    pat: "repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px),radial-gradient(ellipse at 50% 120%,rgba(255,43,214,.35),transparent 60%),linear-gradient(180deg,#07021a,#160640)" },
+  comic: { bg: "#fff3c4", ink: "#111111", acc: "#ff2e2e", acc2: "#1e6bff", accInk: "#ffffff", hf: "'Bangers'", bf: "'Comic Neue'", light: true,
+    pat: "radial-gradient(rgba(255,46,46,.16) 1.6px,transparent 2px) 0 0/14px 14px,radial-gradient(rgba(30,107,255,.12) 1.6px,transparent 2px) 7px 7px/14px 14px" },
   stream: { bg: "#f4f1ec", ink: "#16141a", acc: "#ff5a36", acc2: "#5a4bff", accInk: "#ffffff", hf: "'Space Grotesk'", bf: "'Inter'", light: true, pat: "none" }
 };
 GN.applyTheme = function(name){

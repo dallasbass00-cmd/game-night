@@ -8,6 +8,17 @@ Pages to open first:
 
 Nothing in this report, the picker, or the concepts shows a real question or answer. Every test ran in Practice Mode or on a separate copy in my workspace, so your scores, history, played questions and players were never touched.
 
+## Afternoon update (2026-12-12): full-layout looks
+
+The looks now change the whole layout, not just the colors. There are 5 looks plus Current, under Players & teams > Settings > Look:
+- **Prime Time:** a game show stage with a big gold logo, spotlights on each player, a giant Party Mode button and 3D game tiles. In games, the question sits on a lit stage and the scores stand like podiums. The winner gets a spotlight.
+- **Tabletop:** a felt table with the games fanned out as a hand of cards, Party Mode as a board game box, a chalkboard for wins and a sticky note for the phone code. Questions are index cards taped down, and scores are paper tags.
+- **Streamline:** a streaming-app layout with a big "Tonight's pick" banner, a row of game cards and a Top 5. In games, the scoreboard moves to a panel on the right side.
+- **Arcade (new):** a retro 8-bit cabinet with neon pixel text, a SELECT GAME menu, PLAYER SELECT, HIGH SCORES and PRESS START. In games, the scores become a HUD across the top and questions show up in a video game text box.
+- **Comic Book (new):** the home screen is a comic page of panels with a WOW! burst, caption boxes and POW!/ZAP! stickers. In games, questions show up in speech bubbles, and the winner gets a WINNER! sticker.
+
+Every look's home screen shrinks itself to fit the TV. All 100 screens were checked in every look, and the full test of every game passed again.
+
 ## Morning update (2026-12-12): the change list is done
 
 Everything from our walkthrough this morning went live in one push. The full list is in BATCH.md.

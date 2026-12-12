@@ -12,3 +12,7 @@
 15. Picture Reveal photo packs based on what each person likes (need each person's interests from Dallas). Photos stay non-people.
     Interests: Dallas: anime, tech, basketball, Twitch. Klo: Sims, The Vampire Diaries, Riverdale, horror movies, ASMR, Roblox. Skie: Roblox, Chappell Roan, music, crocheting. Khai'l: basketball, e-bikes like Sur-Ron, 2K, Fortnite. Mom: unknown (use a general pack).
     No people, posters or game art in photos, so shows/games become themed real things (e.g. Chappell Roan -> cowboy hat, disco ball. Horror -> jack-o'-lantern, raven).
+
+## Round 2 change list (APPLIED 2026-12-12 afternoon)
+16. Looks must change full layouts, not just colors. Each look should look completely different, like the mockups in preview/concepts (Prime Time stage, Tabletop cards on a felt table, Streamline app layout), on the real screens: home, how-to, game/question screen, scoreboard, winner, party screens, settings, phones.
+    Dallas: match the mockups, moving things around is fine (get creative), and ADD TWO NEW LOOKS with their own layouts (get creative). No other changes. Start now.

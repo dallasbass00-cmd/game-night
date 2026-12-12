@@ -605,7 +605,7 @@ const gameById = id => GAMES.find(g => g.id === id);
 let V = 'home', VC = null, G = null, ROLE = 'tv', timer = null, HT = null, W = null, SDI = null, EP = null, HALL = 'board';
 
 const SCR = {}; let scrKey = null;
-const LOOKS = [['current', 'Current'], ['prime', 'Prime Time'], ['table', 'Tabletop'], ['stream', 'Streamline']];
+const LOOKS = [['current', 'Current'], ['prime', 'Prime Time'], ['table', 'Tabletop'], ['stream', 'Streamline'], ['arcade', 'Arcade'], ['comic', 'Comic Book']];
 function render() {
   if (ROLE !== 'player') D.look = S.look && S.look !== 'current' ? S.look : null;
   if (ROLE === 'player') return renderPlayer();
@@ -644,8 +644,71 @@ function topBar(title, back, extra) {
 }
 const ruleBanner = () => S.rule ? '<span class="rulebn">RULE: ' + esc(S.rule) + ' <button class="btn sm" data-a="clearrule" aria-label="Clear rule" style="min-height:auto;padding:0 .5em">x</button></span>' : '';
 
+// ---------- look-specific home screens. Every look uses the same buttons (data-a), just laid out completely differently ----------
+// shrink a look's home screen to fit the TV without scrolling
+function fitHome() {
+  requestAnimationFrame(() => { const st = document.querySelector('.lstage'), lh = st && st.firstElementChild; if (!lh) return;
+    lh.style.zoom = 1; const cs = getComputedStyle(st), avail = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 4;
+    const r = Math.min(1, avail / lh.scrollHeight); if (r < 1) lh.style.zoom = Math.max(.55, r).toFixed(3); });
+}
+window.addEventListener('resize', () => { if (document.querySelector('.lstage')) fitHome(); });
+function homeBits() {
+  const sd = liveSides(), lb = leaderboard().filter(r => r.games).slice(0, 5), p = S.party;
+  return {
+    sd, lb, p,
+    party: p ? { a: 'presume', t: 'Resume the party', s: 'Game ' + Math.min(p.list.length, p.idx + 1) + ' of ' + p.list.length + ' · ' + partyLeaderText() } : { a: 'psetup', t: 'Party Mode', s: 'A bunch of games in a row. Win games, earn stars, crazy events in between.' },
+    cats: CATS.map(c => ({ c, n: GAMES.filter(g => g.cat === c.id).length })),
+    btns: [['spin', IC.dice, 'Spin for a game'], ['hall', IC.trophy, 'Hall of Fame'], ['setup', IC.gear, 'Players & teams'], ['rulette', IC.wheel, 'Rulette']].concat(PRACTICE ? [] : [['prac', IC.dice, 'Practice mode']])
+  };
+}
+const hbBtns = (b, cls) => b.btns.map((x, i) => '<button class="btn' + (i === 0 ? ' main' : '') + (cls ? ' ' + cls : '') + '" data-a="' + x[0] + '">' + x[1] + ' ' + x[2] + '</button>').join('');
+function homeLook(look) {
+  const b = homeBits(), J = joinBox();
+  if (look === 'prime') return '<div class="lh lh-prime">' +
+    '<div class="pt-logo"><span class="pt-tonight">TONIGHT ON</span><h1>Living Room<br>Live</h1></div>' +
+    '<div class="pt-cast">' + b.sd.map((s, i) => '<div class="pt-star" style="--c:' + s.color + ';animation-delay:' + i * .08 + 's">' + sav(s, '3.4em') + '<b>' + esc(s.name) + '</b></div>').join('') + '</div>' +
+    '<button class="pt-party" data-a="' + b.party.a + '">' + IC.star + '<b>' + esc(b.party.t) + '</b><span>' + esc(b.party.s) + '</span></button>' +
+    '<div class="pt-tiles">' + b.cats.map((x, i) => '<button class="pt-tile" style="animation-delay:' + i * .05 + 's" data-a="cat" data-v="' + x.c.id + '">' + icon(x.c.icon) + '<b>' + esc(x.c.name) + '</b><span>' + x.n + ' games</span></button>').join('') + '</div>' +
+    '<div class="pt-foot">' + hbBtns(b) + '</div>' + (J ? '<div class="pt-join">' + J + '</div>' : '') + '</div>';
+  if (look === 'table') {
+    const n = b.cats.length;
+    return '<div class="lh lh-table">' +
+      '<div class="tt-head"><h1>Living Room <span>Live</span></h1><div class="tt-tokens">' + b.sd.map(s => '<div class="tt-tok" style="--c:' + s.color + '" title="' + esc(s.name) + '">' + sav(s, '2.6em') + '<small>' + esc(s.name) + '</small></div>').join('') + '</div></div>' +
+      '<button class="tt-box" data-a="' + b.party.a + '"><i>' + IC.star + '</i><b>' + esc(b.party.t) + '</b><span>' + esc(b.party.s) + '</span></button>' +
+      '<div class="tt-board"><h3>Wins so far</h3>' + (b.lb.length ? b.lb.map((r, i) => '<button data-a="hall"><span>' + (i + 1) + '.</span><b>' + esc(P(r.id).name) + '</b><em>' + '|'.repeat(Math.min(r.wins, 20)) + ' ' + r.wins + '</em></button>').join('') : '<p>No games yet. Go play one!</p>') + '</div>' +
+      '<div class="tt-tags">' + hbBtns(b, 'tt-tag') + '</div>' +
+      '<div class="tt-hand">' + b.cats.map((x, i) => { const r = (i - (n - 1) / 2) * 6, y = Math.abs(i - (n - 1) / 2) * 10; return '<button class="tt-card" style="--r:' + r + 'deg;--y:' + y + 'px" data-a="cat" data-v="' + x.c.id + '"><i></i>' + icon(x.c.icon) + '<b>' + esc(x.c.name) + '</b><span>' + x.n + ' games</span></button>'; }).join('') + '</div>' +
+      (J ? '<div class="tt-note">' + J + '</div>' : '') + '</div>';
+  }
+  if (look === 'stream') return '<div class="lh lh-stream">' +
+    '<div class="sl-hero"><button class="sl-feat" data-a="' + b.party.a + '"><small>TONIGHT\'S PICK</small><b>' + esc(b.party.t) + '</b><span>' + esc(b.party.s) + '</span><em>Start ▶</em></button>' +
+    '<div class="sl-side"><h3>Watching tonight</h3><div class="sl-cast">' + b.sd.map(s => '<div style="--c:' + s.color + '">' + sav(s, '2.4em') + '<b>' + esc(s.name) + '</b></div>').join('') + '</div>' + (J ? J : '') + '</div></div>' +
+    '<h3 class="sl-h">Browse</h3><div class="sl-row">' + b.cats.map((x, i) => '<button class="sl-card" data-a="cat" data-v="' + x.c.id + '" style="animation-delay:' + i * .04 + 's"><div class="sl-art">' + icon(x.c.icon) + '</div><b>' + esc(x.c.name) + '</b><span>' + x.n + ' games · ' + esc(x.c.blurb) + '</span></button>').join('') + '</div>' +
+    (b.lb.length ? '<h3 class="sl-h">Top 5 all-time</h3><div class="sl-top">' + b.lb.map((r, i) => '<button data-a="hall"><i>' + (i + 1) + '</i>' + av(P(r.id), '2.2em') + '<span><b>' + esc(P(r.id).name) + '</b>' + r.wins + ' wins</span></button>').join('') + '</div>' : '') +
+    '<div class="sl-chips">' + hbBtns(b) + '</div></div>';
+  if (look === 'arcade') return '<div class="lh lh-arcade">' +
+    '<div class="ac-title"><h1>LIVING ROOM<br>LIVE</h1><p class="ac-blink">PRESS START</p></div>' +
+    '<div class="ac-cols"><div class="ac-menu"><h3>SELECT GAME</h3>' +
+    '<button class="ac-item ac-story" data-a="' + b.party.a + '"><i>▶</i>' + esc(b.party.t.toUpperCase()) + '<span>STORY MODE</span></button>' +
+    b.cats.map(x => '<button class="ac-item" data-a="cat" data-v="' + x.c.id + '"><i>▶</i>' + esc(x.c.name.toUpperCase()) + '<span>' + x.n + ' GAMES</span></button>').join('') +
+    '<button class="ac-item" data-a="spin"><i>▶</i>RANDOM SELECT<span>?</span></button></div>' +
+    '<div class="ac-right"><h3>PLAYER SELECT</h3><div class="ac-players">' + b.sd.map((s, i) => '<div class="ac-p" style="--c:' + s.color + '"><small>' + (i + 1) + 'P</small>' + sav(s, '2.6em') + '<b>' + esc(s.name.toUpperCase()) + '</b></div>').join('') + '</div>' +
+    '<h3>HIGH SCORES</h3><div class="ac-hs">' + (b.lb.length ? b.lb.map((r, i) => '<button data-a="hall"><span>' + ['1ST','2ND','3RD','4TH','5TH'][i] + '</span><b>' + esc(P(r.id).name.toUpperCase().slice(0, 8)) + '</b><em>' + String(r.wins * 100).padStart(6, '0') + '</em></button>').join('') : '<p>NO SCORES YET</p>') + '</div>' +
+    '<div class="ac-btns">' + b.btns.slice(1).map(x => '<button class="btn" data-a="' + x[0] + '">' + esc(x[2].toUpperCase()) + '</button>').join('') + '</div>' + (J ? '<div class="ac-join">' + J + '</div>' : '') + '</div></div>' +
+    '<p class="ac-coin">CREDITS 99 · INSERT COIN</p></div>';
+  if (look === 'comic') return '<div class="lh lh-comic">' +
+    '<div class="cm-panel cm-title"><span class="cm-burst">WOW!</span><h1>Living Room Live!</h1><p class="cm-cap">Issue #1 · The Family Game Night</p></div>' +
+    '<button class="cm-panel cm-party" data-a="' + b.party.a + '"><span class="cm-bubble">' + esc(b.party.s) + '</span><b>' + esc(b.party.t) + '!</b></button>' +
+    '<div class="cm-panel cm-heroes"><p class="cm-cap">Our heroes</p><div class="cm-cast">' + b.sd.map((s, i) => '<div style="--c:' + s.color + ';--r:' + ((i % 2) * 2 - 1) * 3 + 'deg">' + sav(s, '2.8em') + '<b>' + esc(s.name) + '</b></div>').join('') + '</div></div>' +
+    b.cats.map((x, i) => '<button class="cm-panel cm-cat" style="--r:' + ((i % 3) - 1) * 1.2 + 'deg" data-a="cat" data-v="' + x.c.id + '"><p class="cm-cap">' + x.n + ' games</p>' + icon(x.c.icon) + '<b>' + esc(x.c.name) + '</b><span class="cm-pow">' + ['POW!', 'ZAP!', 'BAM!', 'BOOM!', 'WHAM!', 'KAPOW!'][i % 6] + '</span></button>').join('') +
+    '<div class="cm-panel cm-hall"><p class="cm-cap">Hall of heroes</p>' + (b.lb.length ? b.lb.map((r, i) => '<button data-a="hall"><i>' + (i + 1) + '</i><b>' + esc(P(r.id).name) + '</b><em>' + r.wins + ' wins</em></button>').join('') : '<span>No games yet!</span>') + '</div>' +
+    '<div class="cm-panel cm-acts">' + hbBtns(b) + (J ? J : '') + '</div></div>';
+  return '';
+}
 function renderHome() {
   D.applyTheme('hub');
+  const LK = D.look && homeLook(D.look);
+  if (LK) { app.innerHTML = topBar('', false) + '<div class="stage lstage">' + LK + '</div>'; fitHome(); return; }
   const sd = liveSides(), lb = leaderboard().filter(r => r.games).slice(0, 5), p = S.party;
   app.innerHTML = topBar('', false) +
     '<div class="stage"><div class="home"><div class="homeL">' +
@@ -824,7 +887,7 @@ function renderGame() {
   D.applyTheme(g.theme);
   const body = G.eng.view(G), ctr = G.eng.controls ? G.eng.controls(G) : '';
   const prog = '<span class="prog">' + esc(progressText()) + (roundsLeft() === 1 ? ' · LAST ONE' : '') + '</span>';
-  app.innerHTML = topBar(g.name, true, prog) + '<div class="stage">' + buzzBar() + body + phoneBar() + '</div>' +
+  app.innerHTML = topBar(g.name, true, prog) + '<div class="stage gstage">' + buzzBar() + body + phoneBar() + '</div>' +
     '<div class="bar">' + ctr + '<span class="timer' + (timer && timer.left <= 5 ? ' low' : '') + '" id="tm">' + (timer ? timer.left : '') + '</span>' +
     '<button class="btn sm" data-a="timer" data-v="30">30s</button><button class="btn sm" data-a="timer" data-v="60">60s</button><button class="btn sm" data-a="mend">End game</button>' +
     '<span style="flex-basis:100%;height:0"></span>' + (G.eng.noAward ? '' : awardBar({ pts: G.eng.pts ? G.eng.pts(G) : 1 })) + '</div>';
@@ -855,7 +918,7 @@ function renderWin() {
   const e = W.entry, g = gameById(e.gid) || { theme: 'hub', name: e.g };
   D.applyTheme(g.theme);
   const ws = W.ranked.filter(s => W.winners.includes(s.id)), rest = W.ranked.filter(s => !W.winners.includes(s.id)), party = inParty();
-  app.innerHTML = topBar(e.g + ': results', false) + '<div class="stage"><div class="winbox">' +
+  app.innerHTML = topBar(e.g + ': results', false) + '<div class="stage wstage"><div class="winbox">' +
     '<div class="wtop">' + (ws.length ? ws.map(s => '<div class="wcard" style="--c:' + s.color + '"><div class="crown">' + IC.crown + '</div>' + sav(s, '7em', 'cheer') + '<b' + (s.members.length === 1 ? nf(P(s.members[0])) : '') + '>' + esc(s.name) + '</b>' + (s.members.length === 1 && P(s.members[0]).line ? '<i class="vline">"' + esc(P(s.members[0]).line) + '"</i>' : '') + '<span class="wsc" data-cu="' + s.score + '">0</span></div>').join('') : '<div class="q">Nobody scored!</div>') + '</div>' +
     (e.sd ? '<p class="note">Won in sudden death!</p>' : '') +
     (rest.length ? '<div class="wrest">' + rest.map((s, i) => '<div class="wr" style="--c:' + s.color + ';animation-delay:' + (.4 + i * .1) + 's">' + sav(s, '2.4em', 'sad') + '<b>' + esc(s.name) + '</b><span data-cu="' + s.score + '">0</span></div>').join('') + '</div>' : '') +
