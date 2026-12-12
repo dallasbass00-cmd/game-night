@@ -66,6 +66,7 @@ GN.icons = (function(){
     three: S('<rect x="4" y="14" width="16" height="36" rx="3"/><rect x="24" y="14" width="16" height="36" rx="3" fill="currentColor"/><rect x="44" y="14" width="16" height="36" rx="3"/>'),
     podium: S('<rect x="6" y="30" width="16" height="26" fill="currentColor"/><rect x="24" y="16" width="16" height="40"/><rect x="42" y="36" width="16" height="20" fill="currentColor"/>'),
     eye: S('<path d="M4 32 C16 12 48 12 60 32 C48 52 16 52 4 32 Z"/><circle cx="32" cy="32" r="8" fill="currentColor"/>'),
+  speed: S('<path d="M36 4 L14 36 H30 L26 60 L50 26 H34 Z" fill="currentColor"/>'),
   picture: S('<rect x="6" y="10" width="52" height="44" rx="6"/><path d="M6 44 L22 28 L34 40 L42 32 L58 46"/><circle cx="44" cy="22" r="5" fill="currentColor"/><path d="M24 10 V54 M40 10 V54 M6 26 H58" stroke-dasharray="3 4" opacity=".6"/>'),
     point: S('<path d="M10 32 H40 M40 32 L30 22 M40 32 L30 42"/><circle cx="50" cy="32" r="8" fill="currentColor"/>'),
     scale: S('<path d="M32 8 V56 M18 56 H46 M10 18 H54"/><path d="M10 18 L4 34 H16 Z M54 18 L48 34 H60 Z" fill="currentColor"/>'),

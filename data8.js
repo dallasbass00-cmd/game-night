@@ -52,3 +52,4 @@ GN.picreveal = [
   ['Llama', 'Llama', 'Animal', 'H'], ['Parachute', 'Parachute', 'Thing', 'H']
 ];
 GN.howto.picreveal = { rules: ["A photo is hidden under tiles, and the tiles come off one at a time.", "Shout it out (or buzz in on your phone) as soon as you know what it is.", "Guess early for more points: 3 points with most tiles still on, 2 at about half, 1 after that.", "Pick a photo pack below: everything, or one made for each person."], r: [6,10,15], t: [5,8], def: { type: 'rounds', n: 10 }, pl: 8, party: true };
+GN.howto.speed = { rules: ["Each player (or team) gets 60 seconds.", "Quick two-choice questions pop up one after another. Say your answer out loud and the host taps it.", "3 right in a row = double points. 6 in a row = triple points. A wrong answer resets your streak.", "Most points after everyone's turn wins."], turns: true, def: { type: 'turns', n: 1 }, pl: 'each', party: true };

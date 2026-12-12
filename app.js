@@ -366,7 +366,7 @@ const RMUS = { r_hep: ['Hep Cats', 'hep_cats'], r_monkeys: ['Monkeys Spinning Mo
 Object.entries(RMUS).forEach(([k, v]) => TRACKS[k] = { name: v[0], file: v[1], real: true });
 // music that fits each game (Sound settings > Music > During games > Match each game)
 const CATMUS = { connect: 'r_wall', trivia: 'r_elevator', guess: 'r_lemon', social: 'r_bossa', all: 'r_carefree', phone: 'r_monkeys' };
-const GAMEMUS = { imposter: 'r_snitch', liar: 'r_snitch', twotruths: 'r_snitch', potato: 'r_invest', grudge: 'r_funk', jeop: 'r_hep', price: 'r_polka', feud: 'r_hep' };
+const GAMEMUS = { speed: 'r_polka', imposter: 'r_snitch', liar: 'r_snitch', twotruths: 'r_snitch', potato: 'r_invest', grudge: 'r_funk', jeop: 'r_hep', price: 'r_polka', feud: 'r_hep' };
 const PICKABLE = Object.keys(RMUS);
 function musTrack() {
   if (MUS.preview) return MUS.preview;
@@ -577,6 +577,7 @@ const GAMES = [
   // All-around (fair for everybody)
   QA('price', D.prices, x => ({ q: 'How much does it cost?', big: x.i, a: money(x.a), n: x.n, pre: 'Everyone guess! Closest without going over wins.' }), { name: 'Price Is Right', cat: 'all', theme: 'feud', icon: 'money', blurb: 'Guess the price. Closest without going over.', nodiff: true }),
   QA('picreveal', D.picreveal || [], x => ({ q: 'What is it? (' + x[2] + ')', a: x[1], pic: x[0], pr: true }), { name: 'Picture Reveal', cat: 'all', theme: 'emoji', icon: 'picture', blurb: 'A photo uncovers tile by tile. Name it fast for more points!', nodiff: true, pick: g => prPick(g) }),
+  { id: 'speed', engine: 'speed', name: 'Speed Round', cat: 'all', theme: 'party', icon: 'speed', blurb: '60 seconds. Answer as many as you can. Streaks multiply your points!' },
   QA('factcap', D.factcap, x => ({ q: 'Fact or Cap?', big: x[0], c: ['Fact','Cap'], a: x[1] ? 'Fact' : 'Cap', n: x[2], pic: x[3] }), { name: 'Fact or Cap', cat: 'all', theme: 'critic', icon: 'scale', blurb: 'True or made up? Weird facts anyone can guess.', nodiff: true }),
   { id: 'potato', engine: 'potato', name: 'Hot Potato', cat: 'all', theme: 'party', icon: 'dice', blurb: 'Name one, pass it on. Don\'t be holding it when it blows.' },
   { id: 'missing', engine: 'missing', name: 'What\'s Missing?', cat: 'all', theme: 'emoji', icon: 'eye', blurb: 'Memorize the screen. Spot what disappeared.' },
@@ -1109,6 +1110,48 @@ ENG.words = {
     if (!st.cat) return '';
     if (st.done) return '<button class="btn main" data-a="next">' + (roundsLeft() <= 0 ? 'See who won ▶' : 'Next turn ▶') + '</button>';
     return '<button class="btn main" data-a="wgot">Got it! +1</button><button class="btn alt" data-a="wskip">Pass</button>' + (G.g.taboo ? '<button class="btn" data-a="wbuzz">Buzz! Said a banned word</button>' : '');
+  }
+};
+
+// ---- Speed Round: 60 seconds per turn, quick two-choice questions, streaks multiply points ----
+// Questions come from Fact or Cap and Which Is More, picked at random. They are NOT marked as played, so those games keep their questions.
+ENG.speed = {
+  init(G) { G.st = { go: false, done: false, side: M && M.sides.length ? M.sides[M.rounds % M.sides.length].id : null, got: 0, miss: 0, pts: 0, combo: 0, best: 0, it: null, flash: null }; },
+  item() {
+    if (PRACTICE) { const n = rnd(900) + 1; return { q: 'Practice question ' + n, c: ['Practice A', 'Practice B'], a: rnd(2) ? 'Practice A' : 'Practice B' }; }
+    if (rnd(2) && D.factcap && D.factcap.length) { const x = D.factcap[rnd(D.factcap.length)]; return { q: 'Fact or Cap?', big: x[0], c: ['Fact', 'Cap'], a: x[1] ? 'Fact' : 'Cap' }; }
+    const x = D.more[rnd(D.more.length)]; return { q: x.q, c: x.c, a: x.a };
+  },
+  mult(c) { return c >= 6 ? 3 : c >= 3 ? 2 : 1; },
+  start(G) { const st = G.st; st.go = true; st.it = this.item(); sfx.whoosh(); startTimer(60, () => { st.done = true; st.it = null; sfx.buzz(); roundDone(); render(); }); },
+  ans(G, i) {
+    const st = G.st; if (!st.go || st.done || !st.it) return;
+    if (i >= 0) {
+      const ok = st.it.c[i] === st.it.a;
+      if (ok) { st.combo++; st.best = Math.max(st.best, st.combo); const m = this.mult(st.combo); st.got++; st.pts += m; awardQuiet(st.side, m); tone(700 + Math.min(st.combo, 10) * 60, .1, 'triangle', .1); st.flash = { ok: true, m }; }
+      else { st.combo = 0; st.miss++; sfx.buzz(); st.flash = { ok: false, a: st.it.a }; }
+    } else { st.combo = 0; sfx.tick(); st.flash = null; }
+    let n = this.item(), tries = 0; while (n.q + n.big === st.it.q + st.it.big && tries++ < 5) n = this.item(); st.it = n;
+  },
+  next(G) { G = G || window.__G; stopTimer(); this.init(G); },
+  pts(G) { return 1; },
+  view(G) {
+    const st = G.st, sd = st.side ? sideById(st.side) : null, m = this.mult(st.combo);
+    if (!st.go) return turnBanner(sd, 'Your 60 seconds') + '<div class="q">Speed Round</div><p class="note" style="max-width:40em;margin:0 auto">Questions pop up one after another. Say your answer out loud, and the host taps the one you said. Get 3 in a row for double points and 6 in a row for triple. A wrong answer resets your streak.</p><div class="row" style="justify-content:center;margin-top:1em"><button class="btn main big2" data-a="spgo">Start the clock ▶</button></div>';
+    if (st.done) return '<div class="q">Time! ' + esc(sd ? sname(sd) : 'You') + ' scored</div><div class="big">' + st.pts + '</div><p class="note">' + st.got + ' right, ' + st.miss + ' wrong. Best streak: ' + st.best + '. ' + (sd ? 'Already added to the scoreboard.' : '') + '</p>';
+    const it = st.it, fl = st.flash;
+    return turnBanner(sd, 'Answer fast!') +
+      '<div class="combo c' + m + '"><b>x' + m + '</b><div class="cbar">' + [1,2,3,4,5,6].map(k => '<i class="' + (st.combo >= k ? 'on' : '') + '"></i>').join('') + '</div><span>' + st.combo + ' in a row</span></div>' +
+      '<div class="q" style="animation:pop .25s">' + esc(it.q) + '</div>' + (it.big ? '<div class="big" style="font-size:1.6em">' + esc(it.big) + '</div>' : '') +
+      '<div class="spch">' + it.c.map((c, i) => '<button class="btn main" data-a="spans" data-v="' + i + '">' + esc(c) + '</button>').join('') + '</div>' +
+      '<div class="spfl">' + (fl ? (fl.ok ? '<span class="ok">+' + fl.m + '</span>' : '<span class="no">✗ It was ' + esc(fl.a) + '</span>') : '') + '</div>' +
+      '<div class="note">' + st.pts + ' points so far</div>';
+  },
+  controls(G) {
+    const st = G.st;
+    if (!st.go) return '';
+    if (st.done) return '<button class="btn main" data-a="next">' + (roundsLeft() <= 0 ? 'See who won ▶' : 'Next turn ▶') + '</button>';
+    return '<button class="btn" data-a="spans" data-v="-1">Skip</button>';
   }
 };
 
@@ -1803,6 +1846,8 @@ function act(a, v, el) {
     case 'gclear': G.st.sel = []; break;
     case 'greveal': G.st.solved = [0,1,2,3]; G.st.sel = []; sfx.reveal(); break;
     case 'wcat': e.start(G, v); return;
+    case 'spgo': e.start(G); break;
+    case 'spans': e.ans(G, +v); break;
     case 'wgot': e.adv(G, true); break;
     case 'wskip': e.adv(G, false); break;
     case 'wbuzz': e.adv(G, false); sfx.buzz(); break;
