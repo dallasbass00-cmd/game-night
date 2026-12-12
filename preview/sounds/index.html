@@ -22,12 +22,11 @@ button.play.on{background:var(--teal);box-shadow:0 4px 0 #168c7b}
 .vol{display:flex;gap:10px;align-items:center;margin:12px 0 0;color:var(--mut);font-size:.9rem}
 footer{color:var(--mut);font-size:.8rem;margin-top:30px}
 </style></head><body><div class="wrap">
-<h1>Crowd and sound <span>picker</span></h1>
-<p class="lead">Press play on each option to compare them. The gold row in each situation is my pick. I can't actually hear sounds, so I picked based on what each recording is, how long it runs, and how loud it gets. Your ears get the final say. The faded row is the old made-in-code crowd the game used before, so you can hear the difference. The game now uses my picks, and you can switch back to the old crowd in Sound settings. Every sound here is a real recording of real people, and every one is free to use (the license is listed under each name).</p>
-<div class="note">Rows marked <b>Freesound</b> come from Freesound.org, mostly from a CC0 crowd recording session at GameSoundCon 2024 that was made to be given away for free. They are all saved into the site now, so they work even if the internet or Freesound is down.</div>
+<h1>Living Room Live <span>sounds</span></h1>
+<p class="lead">Press play to hear each sound. Gold rows are what the game uses now. When a moment has more than one gold row, the game picks one at random so it doesn&#39;t repeat. The crowd only plays outside of games: the winner screen, Party Mode results, and the podium.</p>
 <div class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></div>
 <div id="list"></div>
-<footer>Credits: "Free Crowd Cheering Sounds" by Gregor Quendel (CC BY 4.0, opengameart.org/content/free-crowd-cheering-sounds). "Applause" cut by leezh from Yo Frankie! by the Blender Foundation (CC BY 3.0). "Applause in a large hall or church" by expl0it3r (CC0). Freesound rows: GameSoundCon 2024 Walla Session by ShangusBurger (CC0), "Crowd Cheer" by FoolBoyMedia (CC0), "Crowd Cheer.wav" (CC0), and "SSE Vintage Crowds" by craigsmith (CC0).</footer>
+<footer>Credits are in CREDITS.md in the repo. Crowd: Gregor Quendel (CC BY 4.0), Blender Foundation applause cut by leezh (CC BY 3.0), expl0it3r (CC0), and Freesound recordings by ShangusBurger, FoolBoyMedia and others (CC0). Effects: OpenGameArt and Kenney (CC0).</footer>
 </div>
 <script>
 const FS = id => '../../sounds/crowd/fs/' + id + '.mp3';
@@ -35,56 +34,20 @@ const GSC = id => FS(id, 11744683);
 const L = n => '../../sounds/crowd/' + n + '.mp3', K = n => '../../sounds/' + n + '.mp3', S2 = n => '../../sounds/show/' + n + '.mp3';
 const Q = 'Gregor Quendel crowd pack · CC BY 4.0', W = 'Freesound · GameSoundCon 2024 walla · CC0';
 const SITS = [
-  { t: 'Right answer', cap: 3.2, w: 'A quick, happy reaction when someone gets points. It should be short so it doesn’t get annoying after the 20th question.', o: [
-    { n: 'Old: made-in-code cheer', old: 'cheer' },
-    { n: 'Short affirmative cheer', u: GSC(764165), s: W, fs: 1, pick: 1 },
-    { n: 'Soft cheering burst', u: L('correct_q1'), s: Q },
-    { n: 'Soft cheering burst 2', u: L('correct_q2'), s: Q },
-    { n: 'Quick applause', u: L('correct_clap1'), s: 'Yo Frankie! applause (Blender Foundation) · CC BY 3.0' },
-    { n: 'Hall applause', u: L('correct_clap2'), s: 'expl0it3r · CC0' } ] },
-  { t: 'Wrong answer / miss', cap: 3.2, w: 'When someone buzzes in wrong or misses. A friendly "awww", not a mean one.', o: [
-    { n: 'Old: made-in-code aww', old: 'aww' },
-    { n: 'Disappointed "ohhh" (the let-down part of a longer take)', u: GSC(764216), off: 2.6, s: W, fs: 1, pick: 1 },
-    { n: 'Full take: builds up, then lets down', u: GSC(764216), s: W, fs: 1 },
-    { n: 'Crowd sigh of disappointment', u: GSC(764215), s: W, fs: 1 },
-    { n: 'Crowd groan', u: GSC(764212), s: W, fs: 1 } ] },
-  { t: 'New leader', cap: 3.2, w: 'Someone just took first place. An impressed "ooooh!"', o: [
-    { n: 'Old: made-in-code ooh', old: 'ooh' },
-    { n: 'Big crowd "ooh!" (unison surprise)', u: GSC(764162), s: W, fs: 1, pick: 1 },
-    { n: 'Surprise that turns into cheering', u: GSC(764163), s: W, fs: 1 },
-    { n: 'Rhythmic cheering burst', u: L('leader_q1'), s: Q },
-    { n: 'Cheering with chatter', u: L('leader_q2'), s: Q },
-    { n: 'Strong short cheer', u: L('leader_q3'), s: Q } ] },
-  { t: 'Sudden death / big shock', cap: 2.5, w: 'A tie that goes to sudden death, a steal, or a shield blocking a steal. A sharp gasp.', o: [
-    { n: 'Old: made-in-code gasp', old: 'gasp' },
-    { n: 'Voiced gasp', u: GSC(764210), s: W, fs: 1, pick: 1 },
-    { n: 'Voiced gasp 2', u: GSC(764211), s: W, fs: 1 },
-    { n: 'Quick gasp', u: GSC(764202), s: W, fs: 1 },
-    { n: 'Gasp that turns into gossip', u: GSC(764200), s: W, fs: 1 },
-    { n: 'Shocked whispering', u: GSC(764199), s: W, fs: 1 } ] },
-  { t: 'Game winner', w: 'Plays on the winner screen with the confetti. Big and loud.', o: [
-    { n: 'Old: made-in-code cheer', old: 'cheer' },
+  { t: 'Winner screen (after each game)', w: 'Plays with the confetti when a game ends.', o: [
     { n: 'Strong cheering', u: L('win_q1'), s: Q, pick: 1 },
-    { n: 'Strong cheering with chants', u: L('win_q2'), s: Q },
-    { n: 'Strong cheering 3', u: L('win_q3'), s: Q },
+    { n: 'Strong cheering with chants', u: L('win_q2'), s: Q, pick: 1 },
+    { n: 'Strong cheering 3', u: L('win_q3'), s: Q, pick: 1 },
     { n: 'Loud applause, cheering, whistling', u: GSC(764150), s: W, fs: 1 },
-    { n: 'Stadium-style crowd cheer', u: FS(397434, 4019029), s: 'Freesound · FoolBoyMedia · CC0', fs: 1 } ] },
-  { t: 'Podium / end of the night', w: 'The final podium after a full Party Mode night. The biggest celebration of all.', o: [
-    { n: 'Old: made-in-code cheer', old: 'cheer' },
+    { n: 'Stadium-style crowd cheer', u: FS(397434), s: 'Freesound · FoolBoyMedia · CC0', fs: 1 } ] },
+  { t: 'Party Mode results', cap: 3, w: 'Between games, when stars get handed out.', o: [
+    { n: 'Quick applause', u: L('correct_clap1'), s: 'Yo Frankie! applause (Blender Foundation) · CC BY 3.0', pick: 1 },
+    { n: 'Hall applause', u: L('correct_clap2'), s: 'expl0it3r · CC0', pick: 1 },
+    { n: 'Applause that slowly dies down', u: GSC(764149), s: W, fs: 1 } ] },
+  { t: 'Party Mode podium', w: 'The big finish at the end of the night.', o: [
     { n: 'Long strong cheering', u: L('podium_q1'), s: Q, pick: 1 },
-    { n: 'Applause that slowly dies down', u: GSC(764149), s: W, fs: 1 },
     { n: 'Applause, cheers, whistles (and a dog)', u: GSC(764151), s: W, fs: 1 },
-    { n: 'Small crowd cheering three times', u: FS(324892, 2104797), s: 'Freesound · CC0', fs: 1 } ] },
-  { t: 'Funny moment (new idea)', cap: 4, w: 'For when a funny answer is revealed in Quiplash-style games or Draw & Guess. This isn’t in the game yet.', o: [
-    { n: 'Crowd laughing', u: GSC(764168), s: W, fs: 1, pick: 1 },
-    { n: 'Crowd laughing 2', u: GSC(764169), s: W, fs: 1 },
-    { n: 'Small laugh', u: GSC(764172), s: W, fs: 1 },
-    { n: 'Crowd giggling', u: GSC(764166), s: W, fs: 1 },
-    { n: 'Hearty laugh', u: GSC(764177), s: W, fs: 1 } ] },
-  { t: 'Kids cheering (fun extra)', w: 'Real kids yelling. Could be a fun swap for the winner sound since the family has younger players.', o: [
-    { n: 'Kids yelling "yeah!"', u: FS(675108, 2524442), s: 'Freesound · craigsmith · CC0', fs: 1, pick: 1 },
-    { n: 'Kids cheering at a game', u: FS(675109, 2524442), s: 'Freesound · craigsmith · CC0', fs: 1 },
-    { n: 'Kids reacting to a ball game', u: FS(675107, 2524442), s: 'Freesound · craigsmith · CC0', fs: 1 } ] }
+    { n: 'Small crowd cheering three times', u: FS(324892), s: 'Freesound · CC0', fs: 1 } ] }
   ,{ t: 'Sound effect: right answer', w: 'The "ding" when points are given. The new TV studio set uses real bells.', o: [
     { n: 'Old recorded (Kenney beep)', u: K('confirmation_002'), s: 'Kenney · CC0', oldf: 1 },
     { n: 'Correct bell', u: S2('ding_bell'), s: 'OpenGameArt "Correct Bell" · CC0', pick: 1 },
@@ -96,14 +59,14 @@ const SITS = [
     { n: 'Sax sting', u: S2('fanfare_sax'), s: 'Kenney music jingles · CC0' },
     { n: 'Steel drum sting', u: S2('fanfare_steel'), s: 'Kenney music jingles · CC0' },
     { n: 'Hyper-ultra fanfare (long)', u: S2('fanfare_ultra'), s: 'OpenGameArt "Hyper-Ultra-Fanfare" · CC0' } ] },
-  { t: 'Sound effect: reveal and extras', w: 'The answer reveal, the swoosh between questions, and the star sound.', o: [
+  { t: 'Sound effect: star and extras', w: 'The star sound plays when stars are handed out in Party Mode. The reveal and swoosh stay as they were.', o: [
     { n: 'Old recorded reveal (Kenney)', u: K('maximize_006'), s: 'Kenney · CC0', oldf: 1 },
-    { n: 'Reveal: bell arpeggio', u: S2('reveal_arp'), s: 'OpenGameArt "Bell Arpeggio 24" · CC0', pick: 1 },
+    { n: 'Reveal: bell arpeggio (not used)', u: S2('reveal_arp'), s: 'OpenGameArt "Bell Arpeggio 24" · CC0' },
     { n: 'Reveal: steel drum', u: S2('reveal_steel'), s: 'Kenney music jingles · CC0' },
-    { n: 'Swoosh: air whoosh', u: S2('whoosh_air'), s: 'OpenGameArt "Air whoosh" · CC0', pick: 1 },
-    { n: 'Star: chime', u: S2('star_chime'), s: 'OpenGameArt "Bell dings/chimes" · CC0', pick: 1 },
+    { n: 'Swoosh: air whoosh (not used)', u: S2('whoosh_air'), s: 'OpenGameArt "Air whoosh" · CC0' },
+    { n: 'Star: chime', u: S2('star_chime'), s: 'OpenGameArt "Bell dings/chimes" · CC0' },
     { n: 'Star: pizzicato', u: S2('star_pizza'), s: 'Kenney music jingles · CC0' },
-    { n: 'Winner jingle idea', u: S2('win_jingle'), s: 'OpenGameArt "Win sound effect" · CC0' } ] }
+    { n: 'Star: winner jingle', u: S2('win_jingle'), s: 'OpenGameArt "Win sound effect" · CC0', pick: 1 } ] }
 ];
 let AC, NOISE, cur = null;
 function ac() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); NOISE = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const c = NOISE.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; } AC.resume(); return AC; }
@@ -142,7 +105,7 @@ async function play(btn, o, cap) {
 }
 list.innerHTML = SITS.map((s, si) => '<div class="sit"><h2>' + s.t + '</h2><div class="when">' + s.w + '</div>' + s.o.map((o, oi) =>
   '<div class="opt' + (o.pick ? ' pick' : '') + (o.old || o.oldf ? ' old' : '') + '"><button class="play" data-s="' + si + '" data-o="' + oi + '">▶</button><div><div class="nm">' + o.n +
-  (o.pick ? '<span class="tag p">MY PICK</span>' : '') + (o.old || o.oldf ? '<span class="tag o">OLD</span>' : '') + (o.fs ? '<span class="tag s">Freesound</span>' : '') +
+  (o.pick ? '<span class="tag p">IN THE GAME</span>' : '') + (o.old || o.oldf ? '<span class="tag o">OLD</span>' : '') + (o.fs ? '<span class="tag s">Freesound</span>' : '') +
   '</div><div class="src">' + (o.old ? 'Made with code (the one you said sounds bad)' : o.s) + '</div></div></div>').join('') + '</div>').join('');
 list.onclick = e => { const b = e.target.closest('button.play'); if (b) play(b, SITS[b.dataset.s].o[b.dataset.o], SITS[b.dataset.s].cap); };
 </script></body></html>

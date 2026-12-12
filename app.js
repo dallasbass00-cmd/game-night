@@ -187,10 +187,9 @@ function award(sid, pts) {
   const sd = sideById(to);
   flash((pts > 0 ? '+' : '') + pts + ' ' + (sd ? sd.name : ''), note);
   pts > 0 ? sfx.ding() : sfx.buzz();
-  if (pts > 0) crowd(/STOLE|BLOCKED/.test(note) ? 'gasp' : 'correct');
   if (pts > 0) { M.bump = to; setTimeout(() => { if (M) M.bump = null; }, 900); }
   const after = leaderOf();
-  if (pts > 0 && after && before && after !== before && M.sides.length > 1) setTimeout(() => { if (M && V === 'game' && leaderOf() === after) { announce('NEW LEADER!', sideById(after).name); crowd('ooh'); } }, 1100);
+  if (pts > 0 && after && before && after !== before && M.sides.length > 1) setTimeout(() => { if (M && V === 'game' && leaderOf() === after) { announce('NEW LEADER!', sideById(after).name); } }, 1100);
   if (M.end.type === 'target' && pts > 0) {
     if (M.score[to] >= M.end.n) setTimeout(() => { if (M && V === 'game') finishMatch(); }, 1500);
     else if (M.score[to] === M.end.n - 1) setTimeout(() => { if (M && V === 'game') announce('MATCH POINT!', sd.name); }, 1100);
@@ -226,8 +225,8 @@ function pickFreeze(sid) {
 
 // ---------- sound ----------
 let AC = null, FXG = null, NOISE = null;
-const SND0 = () => ({ menu: 'r_hep', party: 'r_funk', game: 'r_elevator', sd: 'r_invest', musv: 2, mv: .7, sv: .8, fx: { ding: 'classic', buzz: 'classic', tick: 'classic', reveal: 'classic', fanfare: 'classic', whoosh: 'classic', star: 'classic' } });
-const SND = () => { if (!S.snd || !S.snd.fx) S.snd = Object.assign(SND0(), S.snd || {}); if (S.snd.musv !== 2) Object.assign(S.snd, { menu: 'r_hep', party: 'r_funk', game: 'r_elevator', sd: 'r_invest', musv: 2 }); S.snd.fx = Object.assign(SND0().fx, S.snd.fx); return S.snd; };
+const SND0 = () => ({ menu: 'r_hep', party: 'r_funk', game: 'r_elevator', sd: 'r_invest', musv: 2, mv: .7, sv: .8, fxv: 2, fx: { ding: 'studio', buzz: 'classic', tick: 'classic', reveal: 'classic', fanfare: 'studio', whoosh: 'classic', star: 'studio' } });
+const SND = () => { if (!S.snd || !S.snd.fx) S.snd = Object.assign(SND0(), S.snd || {}); if (S.snd.musv !== 2) Object.assign(S.snd, { menu: 'r_hep', party: 'r_funk', game: 'r_elevator', sd: 'r_invest', musv: 2 }); if (S.snd.fxv !== 2) { S.snd.fx = Object.assign({}, S.snd.fx, { ding: 'studio', fanfare: 'studio', star: 'studio' }); S.snd.fxv = 2; } const D0 = { menu: 'r_hep', party: 'r_funk', game: 'r_elevator', sd: 'r_invest' }; for (const k in D0) if (S.snd[k] && S.snd[k] !== 'off' && !TRACKS[S.snd[k]]) S.snd[k] = D0[k]; delete S.snd.crowdStyle; S.snd.fx = Object.assign(SND0().fx, S.snd.fx); return S.snd; };
 const tone = (f, d, type, vol, when, dest) => {
   if (!AC) return; const t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol || .15, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
@@ -281,22 +280,17 @@ function recLoad() { if (!AC) return; Object.values(REC).concat(Object.values(ST
 function recPlay(n, vol) { const b = RECBUF[n]; if (!AC || !b || b === 'loading') return false; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = vol || 1; s.connect(g); g.connect(FXG || AC.destination); s.start(); return true; }
 Object.keys(REC).forEach(k => { FX[k].rec = () => { if (!recPlay(REC[k])) FX[k].classic(); }; });
 // "TV studio" set: real bells, real instruments (CC0, see CREDITS.md). Buzzer and tick use the game show versions.
-const STUDIO = { ding: 'show/ding_bell', reveal: 'show/reveal_arp', fanfare: 'show/fanfare_lick', whoosh: 'show/whoosh_air', star: 'show/star_chime' };
-Object.keys(FX).forEach(k => { FX[k].studio = STUDIO[k] ? () => { if (!recPlay(STUDIO[k], .9)) FX[k].show(); } : () => FX[k].show(); });
+const STUDIO = { ding: 'show/ding_bell', reveal: 'show/reveal_arp', fanfare: 'show/fanfare_lick', whoosh: 'show/whoosh_air', star: 'show/win_jingle' };
+let studioStarAt = 0;
+Object.keys(FX).forEach(k => { FX[k].studio = STUDIO[k] ? () => { if (k === 'star') { const n = Date.now(); if (n - studioStarAt < 4000) return; studioStarAt = n; } if (!recPlay(STUDIO[k], .9)) FX[k].show(); } : () => FX[k].show(); });
 // crowd reactions: real recordings. Each situation has a few takes so the same one doesn't repeat back to back.
 // All files are saved in sounds/crowd (Freesound ones in sounds/crowd/fs), so they work without internet.
-const FSU = id => 'fs/' + id; // Freesound recordings (CC0), saved in sounds/crowd/fs
 const CROWD = {
-  correct: [FSU(764165), 'correct_q1', 'correct_q2'],
-  aww: [[FSU(764216), 2.6], FSU(764212), FSU(764215)],
-  ooh: [FSU(764162)],
-  gasp: [FSU(764210), FSU(764211), FSU(764202)],
-  cheer: ['win_q1', 'win_q2', 'win_q3'],
-  podium: ['podium_q1'],
-  applause: ['correct_clap1', 'correct_clap2'],
-  laugh: [FSU(764168), FSU(764169), FSU(764172)]
+  cheer: ['win_q1', 'win_q2', 'win_q3'],          // winner screen after each game
+  applause: ['correct_clap1', 'correct_clap2'],   // Party Mode results, when stars are handed out
+  podium: ['podium_q1']                           // Party Mode podium
 };
-const CROWD_VOL = { correct: .55, aww: .8, ooh: .85, gasp: .8, cheer: .9, podium: .95, applause: .6, laugh: .7 };
+const CROWD_VOL = { cheer: .9, podium: .95, applause: .7 };
 const CROWDBUF = {}, CROWDLAST = {};
 let crowdAt = 0;
 const crowdUrl = n => /^https?:/.test(n) ? n : 'sounds/crowd/' + n + '.mp3';
@@ -320,9 +314,6 @@ function crowdLoad() {
 function crowd(kind) {
   const s = SND();
   if (!AC || s.crowd === false) return;
-  if (s.crowdStyle === 'old') return crowdSynth(kind === 'podium' ? 'cheer' : kind === 'correct' ? 'applause' : kind);
-  // a quick "right answer" cheer never stacks on top of another crowd sound
-  if (kind === 'correct' && AC.currentTime - crowdAt < 2.5) return;
   const takes = (CROWD[kind] || []).map(cKey).filter(k => CROWDBUF[k] && CROWDBUF[k] !== 'loading');
   if (!takes.length) { crowdLoad(); return; } // not loaded yet (or offline): stay quiet instead of playing a robot noise
   let pick = takes[rnd(takes.length)];
@@ -331,21 +322,9 @@ function crowd(kind) {
   const it = CROWDBUF[pick], src = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime;
   src.buffer = it.buf; const v = it.gain * (CROWD_VOL[kind] || .8) * (s.cv == null ? 1 : s.cv); g.gain.value = v;
   // long recordings get faded out so they never drag on
-  const maxLen = { correct: 3.2, aww: 3.2, ooh: 3.2, gasp: 2.5, laugh: 4 }[kind];
+  const maxLen = { applause: 3 }[kind];
   src.connect(g); g.connect(FXG || AC.destination); src.start(t, it.start);
   if (maxLen && it.buf.duration - it.start > maxLen) { g.gain.setValueAtTime(v, t + maxLen - .8); g.gain.linearRampToValueAtTime(.0001, t + maxLen); src.stop(t + maxLen + .05); }
-}
-// old crowd reactions made in code (kept so the "Old" crowd style still works)
-function crowdSynth(kind) {
-  if (!AC || !NOISE) return;
-  const t0 = AC.currentTime, out = FXG || AC.destination;
-  const clap = (t, v) => { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; s.playbackRate.value = .8 + Math.random() * .6; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 1800; f.Q.value = 1.2; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + .06); };
-  const voice = (t, dur, f0, f1, v) => { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), f2 = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; s.loop = true; f.type = 'bandpass'; f.Q.value = 6; f.frequency.setValueAtTime(f0, t); f.frequency.linearRampToValueAtTime(f1, t + dur); f2.type = 'lowpass'; f2.frequency.value = 2400; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + dur * .25); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f); f.connect(f2); f2.connect(g); g.connect(out); s.start(t); s.stop(t + dur + .05); };
-  if (kind === 'applause' || kind === 'cheer') { const len = kind === 'cheer' ? 2.6 : 1.8; for (let i = 0; i < len * 70; i++) { const t = t0 + Math.random() * len, fade = 1 - (t - t0) / len; clap(t, (.12 + Math.random() * .12) * fade); } }
-  if (kind === 'cheer') for (let i = 0; i < 6; i++) voice(t0 + Math.random() * .3, 1.2 + Math.random() * .8, 500 + rnd(300), 900 + rnd(500), .25);
-  if (kind === 'ooh') for (let i = 0; i < 5; i++) voice(t0 + Math.random() * .1, 1.1, 380 + rnd(120), 520 + rnd(120), .22);
-  if (kind === 'aww') for (let i = 0; i < 5; i++) voice(t0 + Math.random() * .1, 1.2, 700 + rnd(150), 380 + rnd(80), .22);
-  if (kind === 'gasp') for (let i = 0; i < 6; i++) voice(t0 + Math.random() * .06, .45, 1600 + rnd(400), 2400 + rnd(400), .2);
 }
 const playFx = k => { try { (FX[k][SND().fx[k]] || FX[k].classic)(); } catch (e) {} };
 const sfx = {
@@ -378,29 +357,7 @@ function unlockAudio() {
 // ---------- background music: real little songs made with code (drums, bass, chords, melody) ----------
 const MUS = { g: null, h: null, next: 0, step: 0, track: null, preview: null };
 // chords are MIDI notes, root first. lead: 32 steps (2 bars) of chord-tone numbers (0-3, +4 = up an octave) or null
-const TRACKS = {
-  groove: { name: 'Game Show Groove', bpm: 104, swing: .12, prog: [[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]],
-    kick: 'x.....x...x.....', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xo', bass: [0,null,null,0,null,null,12,null,0,null,7,null,null,10,null,12],
-    pad: .05, keys: .07, lead: [4,null,5,null,6,null,5,4,null,null,2,null,3,null,null,null, 4,null,null,6,null,7,6,null,5,null,4,null,2,null,null,null], leadWave: 'triangle', leadVol: .07 },
-  disco: { name: 'Disco Party', bpm: 120, swing: 0, prog: [[57,60,64,67],[50,53,57,60],[55,59,62,65],[52,55,59,62]],
-    kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..o...o...o...o.', bass: [0,12,0,12,0,12,0,12,0,12,0,12,0,12,7,12],
-    pad: .045, keys: 0, lead: [null,null,4,null,5,null,6,null,null,null,6,null,7,6,5,null, 4,null,null,null,2,null,3,null,4,null,null,null,null,null,null,null], leadWave: 'square', leadVol: .045 },
-  arcade: { name: 'Arcade Rush', bpm: 132, swing: 0, prog: [[48,52,55,60],[45,48,52,57],[41,45,48,53],[43,47,50,55]],
-    kick: 'x...x...x...x.x.', snare: '....x.......x...', hat: 'xxxxxxxxxxxxxxxx', bass: [0,null,12,null,0,null,12,null,0,null,12,null,0,7,12,7],
-    pad: 0, keys: 0, arp: .05, lead: [4,5,6,null,6,5,4,null,2,null,3,4,null,null,null,null, 6,null,7,null,6,5,4,5,6,null,null,null,4,null,null,null], leadWave: 'square', leadVol: .05 },
-  lofi: { name: 'Chill Lounge', bpm: 82, swing: .2, prog: [[50,53,57,60],[55,59,62,65],[48,52,55,59],[45,48,52,55]],
-    kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: [0,null,null,null,null,null,null,7,0,null,null,null,12,null,null,null],
-    pad: .035, keys: .09, lead: null, soft: true },
-  funk: { name: 'Retro Funk', bpm: 112, swing: .08, prog: [[52,55,59,62],[52,55,59,62],[57,60,64,67],[59,62,66,69]],
-    kick: 'x..x..x...x..x..', snare: '....x..x....x...', hat: 'xxxxxxxxxxxxxxxx', bass: [0,null,12,0,null,null,10,null,0,null,7,null,10,null,12,null],
-    pad: 0, keys: .08, lead: [null,null,null,null,4,null,4,5,null,6,null,null,null,null,null,null, null,null,null,null,6,null,5,4,null,2,null,null,null,null,null,null], leadWave: 'sawtooth', leadVol: .03 },
-  tense: { name: 'Sudden Death', bpm: 140, swing: 0, prog: [[45,48,52,57],[45,48,51,57],[41,45,48,53],[40,44,47,52]],
-    kick: 'x...x...x...x...', snare: '............x...', hat: 'x.x.x.x.x.x.x.x.', bass: [0,0,12,0,0,0,12,0,0,0,12,0,0,0,13,12],
-    pad: .04, keys: 0, lead: null, arp: .03 },
-  win: { name: 'Victory', bpm: 128, swing: 0, prog: [[48,52,55,60],[53,57,60,65],[55,59,62,67],[48,52,55,60]],
-    kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'xoxoxoxoxoxoxoxo', bass: [0,null,12,null,0,null,12,null,0,null,12,null,0,null,7,null],
-    pad: .05, keys: .06, lead: [4,null,4,null,4,null,5,6,null,null,6,null,7,null,null,null, 6,null,5,null,6,null,7,null,8,null,null,null,null,null,null,null], leadWave: 'square', leadVol: .05 }
-};
+const TRACKS = {}; // real songs only (added below). The old made-in-code songs were removed.
 // real recorded songs by Kevin MacLeod (incompetech.com), CC BY 4.0, in the music folder
 const RMUS = { r_hep: ['Hep Cats', 'hep_cats'], r_monkeys: ['Monkeys Spinning Monkeys', 'monkeys_spinning_monkeys'], r_carefree: ['Carefree', 'carefree'], r_polka: ['Pixel Peeker Polka', 'pixel_peeker_polka_faster'], r_duck: ['Fluffing a Duck', 'fluffing_a_duck'],
   r_funk: ['Funkorama', 'funkorama'], r_disco: ['Disco con Tutti', 'disco_con_tutti'], r_chunk: ['Funky Chunk', 'funky_chunk'],
@@ -410,15 +367,15 @@ Object.entries(RMUS).forEach(([k, v]) => TRACKS[k] = { name: v[0], file: v[1], r
 // music that fits each game (Sound settings > Music > During games > Match each game)
 const CATMUS = { connect: 'r_wall', trivia: 'r_elevator', guess: 'r_lemon', social: 'r_bossa', all: 'r_carefree', phone: 'r_monkeys' };
 const GAMEMUS = { imposter: 'r_snitch', liar: 'r_snitch', twotruths: 'r_snitch', potato: 'r_invest', grudge: 'r_funk', jeop: 'r_hep', price: 'r_polka', feud: 'r_hep' };
-const PICKABLE = Object.keys(RMUS).concat(['groove','disco','arcade','lofi','funk']);
+const PICKABLE = Object.keys(RMUS);
 function musTrack() {
   if (MUS.preview) return MUS.preview;
   if (!S.music || ROLE !== 'tv') return null;
   const s = SND();
   if (V === 'game' && G && ['song','whose','charades','karaoke'].includes(G.g.id)) return null; // songs come from the phone
-  if (V === 'sd') return s.sd && TRACKS[s.sd] ? s.sd : 'tense';
-  if (V === 'win') return 'win';
-  if (V === 'party') { const ph = S.party && S.party.phase; return ph === 'podium' || ph === 'awards' || ph === 'recap' ? 'win' : s.party; }
+  if (V === 'sd') return s.sd && TRACKS[s.sd] ? s.sd : 'r_invest';
+  if (V === 'win') return 'r_disco';
+  if (V === 'party') { const ph = S.party && S.party.phase; return ph === 'podium' || ph === 'awards' || ph === 'recap' ? 'r_disco' : s.party; }
   if (V === 'game') { if (s.game === 'off') return null; if (s.gameAuto !== false && G && G.g) { const t = GAMEMUS[G.g.id] || CATMUS[G.g.cat]; if (t && TRACKS[t]) return t; } return s.game; }
   if (V === 'howto' && inParty()) return s.party;
   return s.menu === 'off' ? null : s.menu;
@@ -480,7 +437,7 @@ function announce(t, sub) {
   document.body.appendChild(d); sfx.whoosh(); tone(220, .3, 'sawtooth', .05, .05);
   annT = setTimeout(() => { d.remove(); if (annEl === d) annEl = null; }, 1700);
 }
-// crowd demo: a pretend 30-second game on top of the real screen, so the crowd can be heard in context. It never touches scores or saves.
+// crowd demo: a pretend run through the 3 moments the crowd plays (winner screen, party results, podium), on top of the real screen. It never touches scores or saves.
 let CDT = [], cdEl = null;
 function crowdDemo() {
   CDT.forEach(clearTimeout); CDT = []; if (cdEl) cdEl.remove();
@@ -497,14 +454,11 @@ function crowdDemo() {
   const pts = (i, n) => { sc[i] += n; const e = d.querySelector('#cds' + i); if (e) { e.textContent = sc[i]; e.parentNode.classList.remove('bump'); void e.offsetWidth; e.parentNode.classList.add('bump'); } };
   const c = k => { crowdAt = 0; crowd(k); };
   sfx.whoosh();
-  step(1500, 'RIGHT ANSWER', nm(0) + ' got it right!', () => { pts(0, 1); sfx.ding(); c('correct'); });
-  step(5500, 'WRONG ANSWER', nm(1) + ' missed it', () => { sfx.buzz(); c('aww'); });
-  step(9500, 'RIGHT ANSWER', nm(1) + ' got the next one!', () => { pts(1, 1); sfx.ding(); c('correct'); });
-  step(13000, 'NEW LEADER', nm(1) + ' takes the lead!', () => { pts(1, 1); sfx.ding(); setTimeout(() => { if (cdEl === d) c('ooh'); }, 900); });
-  step(17500, 'STEAL', (pl[2] ? nm(2) : nm(0)) + ' stole a point from ' + nm(1) + '!', () => { pts(pl[2] ? 2 : 0, 1); pts(1, -1); c('gasp'); });
-  step(21500, 'FUNNY REVEAL', 'A funny answer gets revealed', () => c('laugh'));
-  step(26000, 'WINNER', nm(1) + ' wins!', () => { sfx.fanfare(); c('cheer'); confetti(120); });
-  CDT.push(setTimeout(() => { if (cdEl === d) d.classList.add('done'); }, 32000));
+  step(1500, 'DURING A GAME', 'No crowd during play. Right answers just ding.', () => { pts(0, 1); sfx.ding(); });
+  step(5000, 'WINNER SCREEN', nm(0) + ' wins the game!', () => { sfx.fanfare(); c('cheer'); confetti(120); });
+  step(13500, 'PARTY MODE RESULTS', 'Stars get handed out between games', () => { c('applause'); sfx.star(); });
+  step(19500, 'PARTY MODE PODIUM', nm(0) + ' wins the whole night!', () => { sfx.drum(28); setTimeout(() => { if (cdEl === d) { c('podium'); confetti(160); } }, 3000); });
+  CDT.push(setTimeout(() => { if (cdEl === d) d.classList.add('done'); }, 34000));
 }
 // confetti burst on a canvas over everything
 function confetti(n, colors) {
@@ -622,7 +576,7 @@ const GAMES = [
   { id: 'karaoke', engine: 'karaoke', name: 'Presentation Karaoke', cat: 'social', theme: 'karaoke', icon: 'slides', blurb: 'Present slides you have never seen. Sell it.' },
   // All-around (fair for everybody)
   QA('price', D.prices, x => ({ q: 'How much does it cost?', big: x.i, a: money(x.a), n: x.n, pre: 'Everyone guess! Closest without going over wins.' }), { name: 'Price Is Right', cat: 'all', theme: 'feud', icon: 'money', blurb: 'Guess the price. Closest without going over.', nodiff: true }),
-  QA('picreveal', D.picreveal || [], x => ({ q: 'What is it? (' + x[2] + ')', a: x[1], pic: x[0], pr: true }), { name: 'Picture Reveal', cat: 'all', theme: 'emoji', icon: 'picture', blurb: 'A photo uncovers tile by tile. Name it first!', nodiff: true }),
+  QA('picreveal', D.picreveal || [], x => ({ q: 'What is it? (' + x[2] + ')', a: x[1], pic: x[0], pr: true }), { name: 'Picture Reveal', cat: 'all', theme: 'emoji', icon: 'picture', blurb: 'A photo uncovers tile by tile. Name it fast for more points!', nodiff: true, pick: g => prPick(g) }),
   QA('factcap', D.factcap, x => ({ q: 'Fact or Cap?', big: x[0], c: ['Fact','Cap'], a: x[1] ? 'Fact' : 'Cap', n: x[2], pic: x[3] }), { name: 'Fact or Cap', cat: 'all', theme: 'critic', icon: 'scale', blurb: 'True or made up? Weird facts anyone can guess.', nodiff: true }),
   { id: 'potato', engine: 'potato', name: 'Hot Potato', cat: 'all', theme: 'party', icon: 'dice', blurb: 'Name one, pass it on. Don\'t be holding it when it blows.' },
   { id: 'missing', engine: 'missing', name: 'What\'s Missing?', cat: 'all', theme: 'emoji', icon: 'eye', blurb: 'Memorize the screen. Spot what disappeared.' },
@@ -788,14 +742,13 @@ function renderSound() {
     '<label class="vol">Music volume <input type="range" min="0" max="1" step=".05" data-snd="mv" value="' + s.mv + '"></label><label class="vol">Sound effects volume <input type="range" min="0" max="1" step=".05" data-snd="sv" value="' + s.sv + '"></label></div>' +
     (T('music') ? '<div class="row"><b>Where</b><div class="seg">' + [['menu','Menus'],['party','Party Mode'],['game','During games'],['sd','Sudden death']].map(m => '<button class="' + (MTAB === m[0] ? 'on' : '') + '" data-a="mtab" data-v="' + m[0] + '">' + m[1] + '</button>').join('') + '</div></div>' +
       (MTAB === 'game' ? '<div class="row"><b>Song choice</b><div class="seg"><button class="' + (s.gameAuto !== false ? 'on' : '') + '" data-a="gameauto" data-v="1">Match each game</button><button class="' + (s.gameAuto === false ? 'on' : '') + '" data-a="gameauto" data-v="0">Always my pick below</button></div></div><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">' + (s.gameAuto !== false ? 'Each game gets a song that fits it, like a sneaky song for Imposter. Your pick below plays for any game without one. ' : '') + 'Plays quieter so you can hear each other. It turns off by itself in the song games.</p>' : '') + trk(MTAB, MTAB === 'menu' || MTAB === 'game') +
-      '<p class="mut" style="font-size:.8em">Real songs are by Kevin MacLeod (incompetech.com), CC BY 4.0. The last five are the old made-in-code songs.</p>' : '') +
+      '<p class="mut" style="font-size:.8em">Songs by Kevin MacLeod (incompetech.com), CC BY 4.0.</p>' : '') +
     (T('fx') ? '<div><h3>Sound effects</h3><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Tap a style to hear it and pick it.</p><div class="fxrows">' + Object.keys(FX).map(k => '<div class="fxr"><b>' + FX_NAMES[k] + '</b><div class="seg">' + Object.keys(FX_STYLES).map(st => '<button class="' + (s.fx[k] === st ? 'on' : '') + '" data-a="fxset" data-v="' + k + ':' + st + '">' + FX_STYLES[st] + '</button>').join('') + '</div></div>').join('') + '</div></div>' : '') +
     (T('crowd') ? '<div class="row"><b>Crowd reactions</b><div class="seg"><button class="' + (s.crowd !== false ? 'on' : '') + '" data-a="crowdset" data-v="1">On</button><button class="' + (s.crowd === false ? 'on' : '') + '" data-a="crowdset" data-v="0">Off</button></div></div>' +
-      '<div class="row"><b>Crowd style</b><div class="seg"><button class="' + (s.crowdStyle !== 'old' ? 'on' : '') + '" data-a="crowdstyle" data-v="rec">Real crowd (new)</button><button class="' + (s.crowdStyle === 'old' ? 'on' : '') + '" data-a="crowdstyle" data-v="old">Old (made in code)</button></div></div>' +
       '<div class="row"><b>Crowd volume</b><input type="range" min="0" max="1.5" step="0.05" value="' + (s.cv == null ? 1 : s.cv) + '" data-snd="cv" style="width:220px"></div>' +
-      '<div class="row"><button class="btn main" data-a="cdemo">▶ Watch the crowd in a game</button><span class="mut" style="font-size:.8em">A 30-second pretend game. Nothing saves.</span></div>' +
-      '<div class="row">' + [['correct','Right answer'],['aww','Wrong answer'],['ooh','New leader'],['gasp','Steal / sudden death'],['laugh','Funny reveal'],['cheer','Winner'],['podium','Podium']].map(k => '<button class="btn sm" data-a="crowdtry" data-v="' + k[0] + '">▶ ' + k[1] + '</button>').join('') + '</div>' +
-      '<p class="mut" style="font-size:.8em">Real recorded crowds. Each moment has its own reaction, and most have a few takes so they don\'t repeat. Credits are in CREDITS.md.</p>' : '') +
+      '<div class="row"><button class="btn main" data-a="cdemo">▶ Watch the crowd in a game</button><span class="mut" style="font-size:.8em">Shows the 3 moments the crowd plays. Nothing saves.</span></div>' +
+      '<div class="row">' + [['cheer','Winner screen'],['applause','Party results'],['podium','Party podium']].map(k => '<button class="btn sm" data-a="crowdtry" data-v="' + k[0] + '">▶ ' + k[1] + '</button>').join('') + '</div>' +
+      '<p class="mut" style="font-size:.8em">Real recorded crowds. The crowd only plays outside of games: the winner screen, Party Mode results, and the podium. Credits are in CREDITS.md.</p>' : '') +
     (T('fx') ? '<div class="row"><button class="btn sm" data-a="fxall" data-v="studio">Make everything TV studio</button><button class="btn sm" data-a="fxall" data-v="show">Make everything Game show</button><button class="btn sm" data-a="fxall" data-v="arcade">Make everything Arcade</button><button class="btn sm" data-a="sndreset">Back to the defaults</button></div>' : '') +
     '</div></div>';
 }
@@ -844,7 +797,7 @@ function renderHowto() {
     '<div class="hcard" style="--gb:' + t.bg + ';--gi:' + t.ink + ';--gf:' + t.hf + ',Bungee;border-color:' + t.acc + '">' + icon(g.icon) + '<b>' + esc(g.name) + '</b><span>' + esc(g.blurb) + '</span>' + (g.duel ? '<span class="tag">' + g.duel.map(p => P(p).name).join(' vs ') + (g.duel.length === 1 ? ' solo' : '') + '</span>' : '') + '</div>' +
     '<div class="hbody"><h3>How to play</h3><ol class="rules">' + h.rules.map((r, i) => '<li style="animation-delay:' + (.1 + i * .08) + 's">' + esc(r) + '</li>').join('') + '</ol>' +
     (g.id === 'feud' && !feudReady() ? '<p class="note" style="text-align:left">Heads up: nobody has taken the survey yet. Do that first from the Feud menu.</p>' : '') +
-    pick + (TURN_OK(g) ? '<div class="endbox"><b>Answering</b><div class="seg"><button class="' + (HT.turn === 'turns' ? 'on' : '') + '" data-a="hturn" data-v="turns">Take turns</button><button class="' + (HT.turn === 'race' ? 'on' : '') + '" data-a="hturn" data-v="race">Race (shout it out)</button></div><span class="mut" style="font-size:.75em">' + (HT.turn === 'turns' ? 'Each question goes to the next person. Miss it and anyone can steal.' : 'Everyone races. Host gives the point to whoever got it first.') + '</span></div>' : '') +
+    pick + (g.id === 'picreveal' ? prPackRow() : '') + (TURN_OK(g) ? '<div class="endbox"><b>Answering</b><div class="seg"><button class="' + (HT.turn === 'turns' ? 'on' : '') + '" data-a="hturn" data-v="turns">Take turns</button><button class="' + (HT.turn === 'race' ? 'on' : '') + '" data-a="hturn" data-v="race">Race (shout it out)</button></div><span class="mut" style="font-size:.75em">' + (HT.turn === 'turns' ? 'Each question goes to the next person. Miss it and anyone can steal.' : 'Everyone races. Host gives the point to whoever got it first.') + '</span></div>' : '') +
     '<div class="row" style="gap:.4em">' + sd.map((s, i) => '<span class="whochip" style="--c:' + s.color + ';animation-delay:' + i * .07 + 's">' + sav(s, '1.8em') + esc(s.name) + '</span>').join('') + (sd.length ? '' : '<span class="mut">Nobody is playing yet</span>') + '</div>' +
     '<div class="row"><button class="btn main big2" data-a="hstart">Let\'s go!</button>' + (party ? '' : '<button class="btn" data-a="setup">' + IC.gear + ' Change players</button>') + '</div>' +
     '</div></div></div>';
@@ -890,7 +843,7 @@ function finishMatch(force) {
     confetti(200, winners.length ? winners.map(id => (ranked.find(s => s.id === id) || {}).color).concat(['#fff','#ffcf4a']) : null);
     const ws = ranked.filter(s => winners.includes(s.id));
     if (ws.length === 1 && ws[0].members.length === 1) sfx.jingle(P(ws[0].members[0]).jingle || 0); else sfx.fanfare();
-    crowd(ws.length ? 'cheer' : 'aww');
+    if (ws.length) crowd('cheer');
     announce(!winners.length ? 'GAME OVER' : winners.length > 1 ? "IT'S A TIE!" : 'WINNER!', ws.map(s => s.name).join(' & '));
   }, 150);
 }
@@ -911,7 +864,7 @@ function renderWin() {
 // sudden death: one question from the same game, first right answer wins
 function sdItem(g) {
   if (PRACTICE) return Object.assign({ src: g.name }, demoItem(g.engine === 'qa' ? g : gameById('numbers'), 99));
-  if (g.engine === 'qa' && g.list) { const i = g.pick ? g.pick(g) : pickIdx(g.id, g.list, false); return Object.assign({ src: g.name }, g.norm(g.list[i])); }
+  if (g.engine === 'qa' && g.list && g.id !== 'picreveal') { const i = g.pick ? g.pick(g) : pickIdx(g.id, g.list, false); return Object.assign({ src: g.name }, g.norm(g.list[i])); }
   if (g.engine === 'jeop') {
     const b = G && G.st.b != null ? G.st.b : rnd(J().length), B = J()[b], used = S.used['jeop' + b] = S.used['jeop' + b] || [];
     const open = []; B.cats.forEach((c, ci) => c.c.forEach((x, ri) => { if (!used.includes(ci + '-' + ri)) open.push([ci, ri]); }));
@@ -922,7 +875,6 @@ function sdItem(g) {
   return Object.assign({ src: 'Closest guess wins', n: 'Everyone says a number. Closest wins!' }, ng.norm(ng.list[i]));
 }
 function startSD(ids) {
-  crowd('gasp');
   M.sd = ids; SDI = { it: sdItem(G ? G.g : gameById(M.gid)), rev: false, ids };
   if (G) G.inp = phonesOn() ? newInp('buzz', { only: ids.flatMap(id => sideById(id).members) }) : null;
   V = 'sd'; stopTimer(); sfx.boom();
@@ -984,7 +936,7 @@ ENG.qa = {
   },
   step(G) { const s = G.st; if (s.it.s && s.step < s.it.s.length) { s.step++; sfx.tick(); return true; } return false; },
   reveal(G) { G.st.rev = true; stopTimer(); sfx.reveal(); roundDone(); if (G.st.it && G.st.it.st && !PRACTICE) loadCover(G.st.it); if (G.st.it && G.st.it.pic && !PRACTICE) loadPic(G.st.it); if (G.inp && G.inp.kind !== 'buzz' && !G.inp.liar && !G.inp.lvote) qaPhoneScore(G); if (G.inp && G.inp.kind === 'buzz') G.inp.open = false; },
-  pts(G) { const s = G.st; return G.g.steps && s.it.s ? Math.max(1, s.it.s.length - s.step + 1) : 1; },
+  pts(G) { const s = G.st; if (s.it && s.it.pr) { const n = (s.prOpen || []).length; return n <= 7 ? 3 : n <= 13 ? 2 : 1; } return G.g.steps && s.it.s ? Math.max(1, s.it.s.length - s.step + 1) : 1; },
   view(G) {
     const s = G.st, it = s.it;
     let h = (M && M.turnMode && !s.rev ? turnBanner(curSide(), s.miss ? 'Missed it! STEAL: anyone else can answer' : '') : '') + '<div class="meta">' + (s.d ? '<span class="tag">' + diffName(s.d) + '</span>' : '') + (it.tag ? '<span class="tag">' + esc(it.tag) + '</span>' : '') +
@@ -1756,11 +1708,11 @@ function act(a, v, el) {
     case 'fxall': Object.keys(FX).forEach(k => SND().fx[k] = v); save(); unlockAudio(); playFx('fanfare'); break;
     case 'sndtab': SNDTAB = v; break;
     case 'mtab': MTAB = v; break;
+    case 'prpack': S.prPack = v; if (!PRACTICE) save(); break;
     case 'gameauto': SND().gameAuto = v === '1'; save(); break;
     case 'crowdset': SND().crowd = v === '1'; save(); break;
     case 'crowdtry': unlockAudio(); crowdAt = 0; crowd(v); return;
     case 'cdemo': unlockAudio(); crowdDemo(); return;
-    case 'crowdstyle': SND().crowdStyle = v; save(); break;
     case 'sndreset': S.snd = SND0(); save(); unlockAudio(); FXG.gain.value = S.snd.sv; MUS.track = undefined; break;
     case 'mode': S.mode = v; save(); break;
     case 'resetused': S.used = {}; save(); toast('All questions are fresh again'); break;
@@ -1816,13 +1768,13 @@ function act(a, v, el) {
     case 'bright': { const inp = G && G.inp; if (!inp || !inp.buzz.length) break; const pid = inp.buzz[0], sid = sideOf(pid); inp.open = false;
       if (G.g.engine === 'grudge') { e.win(G, pid); return render(); }
       award(sid, e.pts ? e.pts(G) : 1); if (e.reveal && !(G.st.rev)) e.reveal(G); return render(); }
-    case 'bwrong': { const inp = G && G.inp; if (!inp || !inp.buzz.length) break; inp.out.push(inp.buzz.shift()); sfx.buzz(); crowd('aww'); if (inpWho(inp).every(x => inp.out.includes(x))) toast('Everybody missed it!'); break; }
+    case 'bwrong': { const inp = G && G.inp; if (!inp || !inp.buzz.length) break; inp.out.push(inp.buzz.shift()); sfx.buzz(); if (inpWho(inp).every(x => inp.out.includes(x))) toast('Everybody missed it!'); break; }
     case 'lshow': liarShow(G); break;
     case 'qvote': e.vote(G); break;
-    case 'qrev': e.reveal(G); setTimeout(() => crowd('laugh'), 400); break;
+    case 'qrev': e.reveal(G); break;
     case 'dgskip': G.st.strokes = G.st.strokes || []; e.guess(G); break;
     case 'dgvote': e.vote(G); break;
-    case 'dgrev': e.reveal(G); setTimeout(() => crowd('laugh'), 400); break;
+    case 'dgrev': e.reveal(G); break;
     case 'ivote': e.vote(G); break;
     case 'irev': e.reveal(G); break;
     case 'isteal': if (G.st.imp && !G.st.stole) { G.st.stole = true; award(sideOf(G.st.imp), 2); } return;
@@ -1835,7 +1787,7 @@ function act(a, v, el) {
     case 'rscore': { const st = G.st, inp = G.inp; st.picks = {}; Object.entries(inp.ans).forEach(([pid, a]) => { if (Array.isArray(a) && a.length === st.it.i.length) st.picks[pid] = a; }); if (!Object.keys(st.picks).length) { toast('Nobody has finished ranking yet'); break; } inp.open = false; e.score(G); break; }
     case 'lrev': liarReveal(G); break;
     case 'tgot': { const c = curSide(); if (!c || G.st.rev) break; award(c.id, e.pts ? e.pts(G) : 1); if (e.reveal) e.reveal(G); return render(); }
-    case 'tmiss': if (!curSide() || G.st.rev) break; G.st.miss = true; sfx.buzz(); crowd('aww'); announce('STEAL!', 'Anyone else can answer'); break;
+    case 'tmiss': if (!curSide() || G.st.rev) break; G.st.miss = true; sfx.buzz(); announce('STEAL!', 'Anyone else can answer'); break;
     case 'tfool': if (G.st.card && G.st.card.hot) { G.st.fooled = true; award(sideOf(G.st.card.hot), 2); } return;
     case 'kscore': award(sideOf(G.st.pres), +v); act('next'); return;
     case 'fbank': if (G.st.bank) { award(v, G.st.bank); G.st.bank = 0; } return;
@@ -2126,7 +2078,7 @@ function partyAfterGame() {
   p.lastRes = { g: e.g, gid: e.gid, rows, notes, last, newLead: after && after !== before ? after : null };
   p.idx++; p.phase = 'results'; save();
   V = 'party';
-  setTimeout(() => { rows.forEach((r, i) => setTimeout(sfx.star, 300 + i * 220)); if (p.lastRes.newLead) setTimeout(() => announce('NEW LEADER!', pside(p.lastRes.newLead).name), 1200); }, 50);
+  setTimeout(() => { crowd('applause'); rows.forEach((r, i) => setTimeout(sfx.star, 300 + i * 220)); if (p.lastRes.newLead) setTimeout(() => announce('NEW LEADER!', pside(p.lastRes.newLead).name), 1200); }, 50);
 }
 
 // ----- events -----
@@ -2548,7 +2500,18 @@ function findClip(t, ar) {
 }
 async function loadCover(it) { if (!it || !it.st) return; const key = it.st + '|' + it.sa; if (!(key in CLIP.cache)) await findClip(it.st, it.sa); if (CLIP.art[key] && G && G.st && G.st.it === it) { G.st.cover = CLIP.art[key]; render(); } }
 const PICS = {};
-// ---------- Picture Reveal: a Wikipedia photo under 20 tiles that come off one at a time ----------
+// ---------- Picture Reveal: a photo under 20 tiles that come off one at a time ----------
+// photo packs: each item's 4th field lists who it's for (D K S H M). 'mix' plays everything.
+const PR_PACKS = [['mix', 'Everything'], ['D', 'Dallas'], ['K', 'Klo'], ['S', 'Skie'], ['H', "Khai'l"], ['M', 'Mom']];
+const prPack = () => S.prPack || 'mix';
+function prPackRow() { return '<div class="endbox"><b>Photos</b><div class="seg">' + PR_PACKS.map(p => '<button class="' + (prPack() === p[0] ? 'on' : '') + '" data-a="prpack" data-v="' + p[0] + '">' + esc(p[1]) + '</button>').join('') + '</div></div>'; }
+function prPick(g) {
+  const pk = prPack(), pool = g.list.map((x, i) => i).filter(i => pk === 'mix' || (g.list[i][3] || '').includes(pk));
+  const key = g.id, used = S.used[key] || [];
+  let open = pool.filter(i => !used.includes(i));
+  if (!open.length) { S.used[key] = used.filter(i => !pool.includes(i)); open = pool; toast("You've seen every photo in this pack! Starting over."); }
+  const i = open[rnd(open.length)]; (S.used[key] = S.used[key] || []).push(i); save(); return i;
+}
 let PRT = null;
 const PR_N = 20;
 function prStart(G) {
@@ -2565,6 +2528,11 @@ function prStart(G) {
 }
 async function prLoad(it) {
   let src = PRIMG[it.pic];
+  if (src === undefined && /^https?:/.test(it.pic)) {
+    src = it.pic + (it.pic.includes('?') ? '&' : '?') + 'lrl=1';
+    try { await new Promise((ok, no) => { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.onload = ok; im.onerror = no; im.src = src; }); } catch (e) { src = null; }
+    PRIMG[it.pic] = src;
+  }
   if (src === undefined) {
     try {
       const j = await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(it.pic))).json();
@@ -2579,8 +2547,8 @@ async function prLoad(it) {
 const PRIMG = {};
 function prHTML(G) {
   const s = G.st, open = new Set(s.rev ? Array.from({ length: PR_N }, (_, i) => i) : (s.prOpen || []));
-  const img = s.prImg && s.prImg !== 'demo' && s.prImg !== 'fail' ? '<img src="' + esc(s.prImg) + '" alt="">' : s.prImg === 'demo' ? '<div class="prdemo">PRACTICE PICTURE</div>' : s.prImg === 'fail' ? '<div class="prdemo">The photo didn\'t load. Press Next for another one.</div>' : '<div class="prdemo">Loading the photo...</div>';
-  return '<div class="prv">' + img + '<div class="prt">' + Array.from({ length: PR_N }, (_, i) => '<i class="' + (open.has(i) ? 'off' : '') + '" style="--d:' + (i % 5) * .03 + 's"></i>').join('') + '</div>' + (s.prImg && s.prImg !== 'demo' && s.prImg !== 'fail' && s.rev ? '<small class="prcred">Photo: Wikipedia</small>' : '') + '</div>' +
+  const img = s.prImg && s.prImg !== 'demo' && s.prImg !== 'fail' ? '<img src="' + esc(s.prImg) + '" alt="" referrerpolicy="no-referrer">' : s.prImg === 'demo' ? '<div class="prdemo">PRACTICE PICTURE</div>' : s.prImg === 'fail' ? '<div class="prdemo">The photo didn\'t load. Press Next for another one.</div>' : '<div class="prdemo">Loading the photo...</div>';
+  return '<div class="prv">' + img + '<div class="prt">' + Array.from({ length: PR_N }, (_, i) => '<i class="' + (open.has(i) ? 'off' : '') + '" style="--d:' + (i % 5) * .03 + 's"></i>').join('') + '</div>' + (s.prImg && s.prImg !== 'demo' && s.prImg !== 'fail' && s.rev ? '<small class="prcred">Photo: ' + (/wikia|fandom/.test(s.prImg) ? 'Fandom wiki' : 'Wikipedia') + '</small>' : '') + '</div>' +
     (s.rev ? '' : '<div class="note">' + (open.size) + ' of ' + PR_N + ' tiles gone</div>');
 }
 async function loadPic(it) { if (!it || !it.pic) return; if (PICS[it.pic] === undefined) { PICS[it.pic] = null; try { const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(it.pic)); const j = await r.json(); PICS[it.pic] = j.thumbnail ? j.thumbnail.source : null; } catch (e) { PICS[it.pic] = null; } } if (PICS[it.pic] && G && G.st && G.st.it === it) { G.st.pic = PICS[it.pic]; render(); } }

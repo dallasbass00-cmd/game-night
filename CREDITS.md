@@ -23,7 +23,7 @@ Every sound in Living Room Live is free to use. CC0 means public domain (no cred
 ## Crowd sounds (sounds/crowd/)
 | File(s) | Source | Author | License |
 |---|---|---|---|
-| correct_q1, correct_q2, win_q1-3, leader_q1-3, wow_q1, podium_q1 (trimmed and level-matched) | "Free Crowd Cheering Sounds", https://opengameart.org/content/free-crowd-cheering-sounds | Gregor Quendel | CC BY 4.0 |
+| win_q1-3, podium_q1 (trimmed and level-matched) | "Free Crowd Cheering Sounds", https://opengameart.org/content/free-crowd-cheering-sounds | Gregor Quendel | CC BY 4.0 |
 | correct_clap1 (trimmed) | "Applause", https://opengameart.org/content/applause, cut from Yo Frankie! | Blender Foundation, cut by leezh | CC BY 3.0 |
 | correct_clap2 (trimmed) | "Applause in a large hall or church", https://opengameart.org/content/applause-in-a-large-hall-or-church | expl0it3r | CC0 |
 
@@ -32,15 +32,13 @@ All songs are by Kevin MacLeod (incompetech.com), licensed under Creative Common
 
 Hep Cats, Monkeys Spinning Monkeys, Carefree, Pixel Peeker Polka (faster), Fluffing a Duck, Funkorama, Disco con Tutti, Funky Chunk, Local Forecast (Elevator), Wallpaper, Easy Lemon, Bossa Antigua, Lobby Time, Investigations, Sneaky Snitch.
 
-The old made-in-code songs (Game Show Groove, Disco Party, and the rest) were written in code for this site.
 
-## Crowd sounds from Freesound (sounds/crowd/fs/, Freesound HQ previews, a few trimmed)
-| Use | Source | Author | License |
+## Crowd sounds from Freesound (sounds/crowd/fs/, Freesound HQ previews)
+| File | Source | Author | License |
 |---|---|---|---|
-| Right answer cheer, wrong answer "let down", new leader "ooh", gasps, laughs, applause | GameSoundCon 2024 Walla Session (MS-MKH435 mic set), sounds 764149-764219, https://freesound.org/people/ShangusBurger/packs/42102/ | ShangusBurger (Shane Vincent and the GSC24 voice cast) | CC0 |
-| Preview page only | "Crowd Cheer", https://freesound.org/s/397434/ | FoolBoyMedia | CC0 |
-| Preview page only | "Crowd Cheer.wav", https://freesound.org/s/324892/ | (deleted user) | CC0 |
-| Preview page only | SSE Vintage Crowds (kids), https://freesound.org/people/craigsmith/packs/37690/ | craigsmith | CC0 |
+| 764149, 764150, 764151 | GameSoundCon 2024 Walla Session (MS-MKH435 mic set), https://freesound.org/people/ShangusBurger/packs/42102/ | ShangusBurger (Shane Vincent and the GSC24 voice cast) | CC0 |
+| 397434 | "Crowd Cheer", https://freesound.org/s/397434/ | FoolBoyMedia | CC0 |
+| 324892 (trimmed) | "Crowd Cheer.wav", https://freesound.org/s/324892/ | (deleted user) | CC0 |
 
 ## Libraries and online services
 | Thing | Source | License |
