@@ -53,7 +53,7 @@ html[data-look=prime] .wstage .wr{flex-direction:column;border-radius:1em 1em .3
 /* =====================================================================
    TABLETOP: board game night on a felt table
    ===================================================================== */
-.lh-table{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,.95fr);grid-template-areas:"head head board" "box tags board" "note tags board" "hand hand hand";gap:.6em 1.4em;align-items:start;height:100%;font-family:'Fredoka',sans-serif}
+.lh-table{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,.95fr);grid-template-areas:"head head board" "box tags board" "box note board" "hand hand hand";gap:.6em 1.4em;align-items:start;height:100%;font-family:'Fredoka',sans-serif}
 .tt-head{grid-area:head;display:flex;align-items:center;gap:1.4em;flex-wrap:wrap}
 .tt-head h1{font-family:'Caveat Brush',cursive;font-weight:400;font-size:clamp(2.6em,5.4vw,4.8em);color:#fdf6e3;transform:rotate(-2deg);text-shadow:3px 4px 0 rgba(0,0,0,.4);line-height:1}
 .tt-head h1 span{color:#f4c430}
@@ -74,9 +74,10 @@ html[data-look=prime] .wstage .wr{flex-direction:column;border-radius:1em 1em .3
 .tt-board button em{font-style:normal;color:#f4c430;letter-spacing:.08em}
 .tt-board p{font-size:1.3em;text-align:center;opacity:.8}
 .tt-tags{grid-area:tags;display:flex;flex-wrap:wrap;gap:.6em;align-content:start;justify-content:center;padding-top:.6em}
+.tt-box{align-self:start}
 .tt-tag{transform:rotate(calc(var(--i,0) * 1deg))}
 .tt-tags .btn:nth-child(odd){transform:rotate(-2deg)}.tt-tags .btn:nth-child(even){transform:rotate(1.5deg)}
-.tt-note{grid-area:note;transform:rotate(2deg);margin-top:1.6em}
+.tt-note{grid-area:note;transform:rotate(2deg);justify-self:center;max-width:24em}
 .tt-note .rbox{background:#ffe97a!important;color:#2c2118!important;border:0!important;border-radius:2px!important;box-shadow:0 10px 18px rgba(0,0,0,.35)!important;font-size:.78em}
 .tt-note .rbox .mut,.tt-note .rbox span{color:#5b4a2e!important}
 .tt-hand{grid-area:hand;display:flex;justify-content:center;padding:1.2em 0 2.2em;margin-top:.4em}
