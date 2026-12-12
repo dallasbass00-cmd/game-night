@@ -1,6 +1,6 @@
 // Picture Reveal: [Wikipedia page title (for the photo), answer, kind of thing]
 GN.picreveal = [
-  ['Eiffel Tower', 'Eiffel Tower', 'Landmark'], ['Statue of Liberty', 'Statue of Liberty', 'Landmark'], ['Golden Gate Bridge', 'Golden Gate Bridge', 'Landmark'],
+  ['Big Ben', 'Big Ben', 'Landmark'], ['Christ the Redeemer (statue)', 'Christ the Redeemer', 'Landmark'], ['Grand Canyon', 'Grand Canyon', 'Place'], ['Statue of Liberty', 'Statue of Liberty', 'Landmark'], ['Golden Gate Bridge', 'Golden Gate Bridge', 'Landmark'],
   ['Great Wall of China', 'Great Wall of China', 'Landmark'], ['Taj Mahal', 'Taj Mahal', 'Landmark'], ['Mount Rushmore', 'Mount Rushmore', 'Landmark'],
   ['Colosseum', 'The Colosseum', 'Landmark'], ['Sydney Opera House', 'Sydney Opera House', 'Landmark'], ['Leaning Tower of Pisa', 'Leaning Tower of Pisa', 'Landmark'],
   ['Stonehenge', 'Stonehenge', 'Landmark'], ['Niagara Falls', 'Niagara Falls', 'Place'],
