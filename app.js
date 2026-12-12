@@ -2571,8 +2571,11 @@ function phoneState(pid) {
   if (M && sd) { const w = pw(sd.id); st.pw = PWK().filter(k => (w[k] || 0) > 0 || armed[k] === sd.id).map(k => ({ k, n: w[k] || 0, on: armed[k] === sd.id, name: D.powerups[k].name, short: D.powerups[k].short })); st.frozen = armed.frozen === sd.id; st.targets = M.sides.filter(s => s.id !== sd.id).map(s => ({ id: s.id, name: s.name })); }
   const cs = curSide(); if (cs) st.turn = { name: sname(cs), mine: cs.members.includes(pid) };
   if (V === 'howto' && HT) st.view = { k: 'wait', msg: 'Up next: ' + HT.g.name, sub: 'Get ready!' };
-  else if (V === 'win' && W) { const won = W.winners.some(id => (W.ranked.find(s => s.id === id) || { members: [] }).members.includes(pid)); st.view = { k: 'wait', msg: won ? 'YOU WON!' : 'Game over', sub: won ? '🎉🎉🎉' : 'Winner: ' + W.ranked.filter(s => W.winners.includes(s.id)).map(s => s.name).join(' & ') }; }
-  else if (V === 'party' && S.party) st.view = { k: 'wait', msg: 'Party time!', sub: 'Watch the TV' };
+  else if (V === 'win' && W) { const won = W.winners.some(id => (W.ranked.find(s => s.id === id) || { members: [] }).members.includes(pid)); st.view = won ? { k: 'won', msg: 'YOU WON!', line: P(pid).line || '', jg: P(pid).jingle || 0, wid: W.entry.id } : { k: 'wait', msg: 'Game over', sub: won ? '🎉🎉🎉' : 'Winner: ' + W.ranked.filter(s => W.winners.includes(s.id)).map(s => s.name).join(' & ') }; }
+  else if (V === 'party' && S.party) {
+    const pp = S.party, mySide = pp.sides.find(x => x.members.includes(pid)), pwon = (pp.phase === 'podium' || pp.phase === 'awards' || pp.phase === 'recap') && mySide && partyWinners().includes(mySide.id);
+    st.view = pwon ? { k: 'won', msg: 'YOU WON THE PARTY!', line: P(pid).line || '', jg: P(pid).jingle || 0, wid: pp.id + ':party' } : { k: 'wait', msg: 'Party time!', sub: 'Watch the TV' };
+  }
   else if ((V === 'game' || V === 'sd') && G) {
     const inp = G.inp;
     const priv = G.eng.privateFor ? G.eng.privateFor(G, pid) : null;
@@ -2704,7 +2707,7 @@ function renderPlayer(force) {
     if (PSV.turn && v.k !== 'secret') h += '<div class="pturn' + (PSV.turn.mine ? ' mine' : '') + '">' + (PSV.turn.mine ? "It's YOUR turn!" : esc(PSV.turn.name) + "'s turn") + '</div>';
     if (PSV.frozen) h += '<div class="pturn" style="background:#7fc8ff;color:#05304d">You\'re FROZEN this question 🥶</div>';
     h += '<div class="pbody">' + phoneView(v) + '</div>';
-    if (PSV.pw && PSV.pw.length) h += '<div class="ppw"><b>Power-ups</b><div class="row">' + PSV.pw.map(x => '<button class="btn' + (x.on ? ' main' : '') + '" data-p="pw" data-v="' + x.k + '"' + (!x.n && !x.on ? ' disabled' : '') + '>' + esc(x.name) + (x.n > 1 ? ' ×' + x.n : '') + (x.on ? ' (on)' : '') + '</button>').join('') + '</div><div id="ftg"></div></div>';
+    if (PSV.pw && PSV.pw.length && v.k !== 'won') h += '<div class="ppw"><b>Power-ups</b><div class="row">' + PSV.pw.map(x => '<button class="btn' + (x.on ? ' main' : '') + '" data-p="pw" data-v="' + x.k + '"' + (!x.n && !x.on ? ' disabled' : '') + '>' + esc(x.name) + (x.n > 1 ? ' ×' + x.n : '') + (x.on ? ' (on)' : '') + '</button>').join('') + '</div><div id="ftg"></div></div>';
     h += '<div class="preact">' + REACTS.map(e => '<button data-p="react" data-v="' + e + '">' + e + '</button>').join('') + '</div>';
     h += '<button class="btn sm" data-p="switch" style="margin-top:.6em">Not ' + esc(me.name) + '? Switch</button>';
   }
@@ -2712,11 +2715,17 @@ function renderPlayer(force) {
   app.innerHTML = h;
   const di = app.querySelector('[data-draft]'); if (di && PDRAFT[di.dataset.draft] != null && !di.value) di.value = PDRAFT[di.dataset.draft];
   if (v && v.k === 'draw') setupDrawPad(v);
+  if (v && v.k === 'won' && PWON !== v.wid) { PWON = v.wid; phoneWin(v); }
 }
+let PWON = null;
+// phones: tiny audio setup on the first tap (iPhones only allow sound after a tap), then play the player's own win song
+function phoneAudio() { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); FXG = AC.createGain(); FXG.gain.value = .9; FXG.connect(AC.destination); } AC.resume(); } catch (e) {} }
+function phoneWin(v) { try { if (navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 300]); } catch (e) {} phoneAudio(); if (AC && AC.state === 'running') sfx.jingle(v.jg || 0); }
 function phoneView(v) {
   const done = '<div class="pdone">Locked in! ✓<small>Watch the TV</small></div>';
   switch (v.k) {
     case 'idle': case 'wait': return '<div class="pmsg"><b>' + esc(v.msg || 'Watch the TV') + '</b>' + (v.sub ? '<span>' + esc(v.sub) + '</span>' : '') + '</div>';
+    case 'won': return '<div class="pwon"><div class="pwconf">' + ['🎉', '✨', '🏆', '✨', '🎉'].map((c, i) => '<i style="animation-delay:' + i * .15 + 's">' + c + '</i>').join('') + '</div><div class="crown">' + IC.crown + '</div>' + av(P(PME), '6em', 'cheer') + '<b>' + esc(v.msg) + '</b>' + (v.line ? '<i class="vline">"' + esc(v.line) + '"</i>' : '') + '<button class="btn sm" data-p="replaywin">▶ Play my win song</button></div>';
     case 'buzz':
       if (v.state === 'you') return '<div class="pbuzz you">YOU\'RE IN!<small>Say your answer out loud</small></div>';
       if (v.state === 'other') return '<div class="pbuzz other">' + esc(v.who) + ' got there first</div>';
@@ -2777,7 +2786,9 @@ function joinPlayer(code) {
 }
 app.addEventListener('click', ev => {
   const b = ev.target.closest('[data-p]'); if (!b || ROLE !== 'player') return;
+  phoneAudio();
   const c = b.dataset.p, v = b.dataset.v, q = +b.dataset.q;
+  if (c === 'replaywin') { if (PSV && PSV.view && PSV.view.k === 'won') sfx.jingle(PSV.view.jg || 0); return; }
   if (c === 'join') return joinPlayer(($('#jcode') || {}).value);
   if (c === 'unjoin') { if (room) room.leave(); room = null; PSV = null; PME = null; try { localStorage.removeItem('gn-join-code'); history.replaceState(null, '', location.pathname); } catch (e) {} return renderPlayer(true); }
   if (c === 'pick') { try { localStorage.setItem('gn-me-' + RCODE, v); } catch (e) {} PME = v; plSend({ a: 'join', pid: v }); return; }

@@ -452,6 +452,12 @@ h1,h2,h3{font-family:var(--hf);font-weight:400;line-height:1.05;margin:0}
 .phead em{font-style:normal;font-family:var(--hf);font-size:1.5em;color:var(--acc);text-align:center;line-height:1}.phead em small{display:block;font-family:var(--bf);font-size:.45em;color:var(--mut)}
 .pturn{text-align:center;padding:.4em;border-radius:999px;background:var(--panel);font-weight:800}.pturn.mine{background:#ffcf4a;color:#111;animation:glow 1s infinite}
 .pbody{display:flex;flex-direction:column;gap:.6em;min-height:14em;justify-content:center}
+.pwon{display:flex;flex-direction:column;align-items:center;gap:.5em;text-align:center;padding:1.2em .8em;border-radius:1.2em;background:linear-gradient(180deg,#ffcf4a33,transparent);border:2px solid #ffcf4a;position:relative;overflow:hidden;animation:pop .5s both}
+.pwon>b{font-family:var(--hf);font-size:2em;color:#ffcf4a;text-shadow:0 3px 0 #0006}
+.pwon .crown{width:3em;height:3em;color:#ffcf4a;margin-bottom:-.6em;animation:pwj 1.2s ease-in-out infinite alternate}
+.pwon .vline{font-size:1.2em}
+.pwconf{display:flex;gap:.4em;font-size:1.8em}.pwconf i{font-style:normal;animation:pwj 1s ease-in-out infinite alternate}
+@keyframes pwj{to{transform:translateY(-8px) rotate(10deg)}}
 .pmsg{text-align:center;padding:2em 1em}.pmsg b{display:block;font-family:var(--hf);font-weight:400;font-size:1.6em}.pmsg span{color:var(--mut)}
 .pbuzz{width:min(78vw,18em);aspect-ratio:1;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff7a7a,#e11d48 60%,#9f1239);color:#fff;font-family:'Bungee',sans-serif;font-size:2.6em;box-shadow:0 .25em 0 #6b0f2a,0 .5em 1em rgba(0,0,0,.4);display:grid;place-items:center;text-align:center}
 .pbuzz:active,.pbuzz.hit{transform:translateY(.15em);box-shadow:0 .1em 0 #6b0f2a}
