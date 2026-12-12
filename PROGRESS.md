@@ -1,6 +1,6 @@
 # Living Room Live: overnight project progress
 
-Last updated: 2026-12-12 overnight (session 1, second round finished)
+Last updated: 2026-12-12 morning (batch from the walkthrough applied and pushed)
 Status: FINISHED (REPORT.md written). Scheduled runs: nothing left to do without Dallas's answers to REPORT.md section G. Skip.
 
 ## Rules (from Dallas)
@@ -44,3 +44,5 @@ Status: FINISHED (REPORT.md written). Scheduled runs: nothing left to do without
 - Content check: 1,546 items, 0 duplicates, nothing replaced. Retest: 4 full runs, 0 errors. REPORT.md written.
 - Round 2 (Dallas allowed cdn.freesound.org and asked for 4 features): Freesound takes saved in sounds/crowd/fs, Party Mode night recap (phase 'recap'), per-game music (CATMUS/GAMEMUS, S.snd.gameAuto), phone win screen (view k:'won', phoneWin), Picture Reveal (data8.js, prStart/prLoad/prHTML). Full run 5: 0 errors. Sweep of 196 screens at 2 TV sizes: clean. REPORT.md rewritten. DONE.
 - (old) music research (freepd CC0 / incompetech CC BY), SFX review, then redesign concepts (phase 6), content review, retest, REPORT.md.
+
+- Morning batch (BATCH.md items 1-15) applied in one push: studio fx defaults, crowd only on winner/results/podium, robot songs+crowd removed, Look switcher (GN.looks, S.look, html[data-look]), Picture Reveal packs (data8.js 4th field) + early points + more decks, Speed Round (ENG.speed). Full run 6: 0 errors. Sweep in all 4 looks: clean.

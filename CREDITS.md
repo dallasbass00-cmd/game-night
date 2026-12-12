@@ -46,4 +46,5 @@ Hep Cats, Monkeys Spinning Monkeys, Carefree, Pixel Peeker Polka (faster), Fluff
 | PeerJS 1.5.4 (phone connections) | jsdelivr CDN | MIT |
 | qrcode-generator 1.4.4 | jsdelivr CDN | MIT |
 | Song clips and album covers | iTunes Search API (30-second previews, streamed, not stored) | Apple's preview terms |
-| Fact or Cap photos | Wikipedia REST summary thumbnails (streamed) | Each image's own Wikimedia license |
+| Fact or Cap and Picture Reveal photos | Wikipedia REST summary thumbnails (loaded live, not stored) | Each image's own Wikimedia license |
+| Picture Reveal show and game pictures (Fortnite, Minecraft, Roblox, The Sims, The Vampire Diaries, Riverdale, Twitch) | Fandom wikis (static.wikia.nocookie.net), loaded live, not stored. Links are in data8.js | Owned by their games and shows. Used privately for a family game night |

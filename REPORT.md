@@ -8,6 +8,19 @@ Pages to open first:
 
 Nothing in this report, the picker, or the concepts shows a real question or answer. Every test ran in Practice Mode or on a separate copy in my workspace, so your scores, history, played questions and players were never touched.
 
+## Morning update (2026-12-12): the change list is done
+
+Everything from our walkthrough this morning went live in one push. The full list is in BATCH.md.
+
+- **Sound effects:** right answer is the TV studio bell, big moments are the brass fanfare, and the star sound is the winner jingle (it plays once even when several stars land together). Reveal, whoosh, buzzer and tick are unchanged.
+- **Crowd:** no crowd sounds during games anymore. The crowd only plays on the winner screen after each game, on Party Mode results when stars are handed out, and on the Party Mode podium. The crowd demo and the test buttons now show just those 3 moments.
+- **Robot sounds removed:** the old made-in-code songs and the old made-in-code crowd are gone from the site. Anyone who had a robot song picked gets the real song instead.
+- **Look switcher:** Settings > Players & settings > Settings > Look. Pick Current, Prime Time, Tabletop or Streamline. It changes the TV and the phones, and it's saved.
+- **Picture Reveal:** more points for guessing early (3 with most tiles still on, 2 at about half, 1 after that). It's now also in the Phone Party and Chaos Mix decks, and it was already in Totally Random. There are new photo packs for Dallas, Klo, Skie, Khai'l and Mom, with 110 photos in all, including pictures from Fortnite, Minecraft, Roblox, The Sims, The Vampire Diaries, Riverdale and Twitch. No real people.
+- **Speed Round (new game):** each player gets 60 seconds of quick two-choice questions. 3 in a row is double points, 6 in a row is triple. It's in the All-Around and Trivia decks. It borrows questions from Fact or Cap and Which Is More but doesn't mark them as played, so those games keep their questions.
+- **Testing:** the full test of every game (now including Speed Round) passed with zero errors and Practice Mode saved nothing. Every screen was checked in all 4 looks with nothing spilling off screen. All 110 photos loaded in your Chrome.
+- **One thing to know:** the show and game pictures come from fan wikis and load live. If one of those sites changes a picture's address someday, that photo shows "didn't load, press Next" instead of breaking the game.
+
 ## A. Overall assessment
 
 The site is in good shape and ready for tonight. Every game ran start to finish in my automated tests, with and without phones, five separate times. A full Party Mode night also reached the podium and the new recap screen without errors. I checked every screen at two TV sizes, and nothing spills off the screen.
