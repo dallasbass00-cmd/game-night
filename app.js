@@ -406,6 +406,9 @@ const RMUS = { r_hep: ['Hep Cats', 'hep_cats'], r_monkeys: ['Monkeys Spinning Mo
   r_elevator: ['Local Forecast (elevator)', 'local_forecast_elevator'], r_wall: ['Wallpaper', 'wallpaper'], r_lemon: ['Easy Lemon', 'easy_lemon'], r_bossa: ['Bossa Antigua', 'bossa_antigua'], r_lobby: ['Lobby Time', 'lobby_time'],
   r_invest: ['Investigations (tense)', 'investigations'], r_snitch: ['Sneaky Snitch (sneaky)', 'sneaky_snitch'] };
 Object.entries(RMUS).forEach(([k, v]) => TRACKS[k] = { name: v[0], file: v[1], real: true });
+// music that fits each game (Sound settings > Music > During games > Match each game)
+const CATMUS = { connect: 'r_wall', trivia: 'r_elevator', guess: 'r_lemon', social: 'r_bossa', all: 'r_carefree', phone: 'r_monkeys' };
+const GAMEMUS = { imposter: 'r_snitch', liar: 'r_snitch', twotruths: 'r_snitch', potato: 'r_invest', grudge: 'r_funk', jeop: 'r_hep', price: 'r_polka', feud: 'r_hep' };
 const PICKABLE = Object.keys(RMUS).concat(['groove','disco','arcade','lofi','funk']);
 function musTrack() {
   if (MUS.preview) return MUS.preview;
@@ -415,7 +418,7 @@ function musTrack() {
   if (V === 'sd') return s.sd && TRACKS[s.sd] ? s.sd : 'tense';
   if (V === 'win') return 'win';
   if (V === 'party') { const ph = S.party && S.party.phase; return ph === 'podium' || ph === 'awards' || ph === 'recap' ? 'win' : s.party; }
-  if (V === 'game') return s.game === 'off' ? null : s.game;
+  if (V === 'game') { if (s.game === 'off') return null; if (s.gameAuto !== false && G && G.g) { const t = GAMEMUS[G.g.id] || CATMUS[G.g.cat]; if (t && TRACKS[t]) return t; } return s.game; }
   if (V === 'howto' && inParty()) return s.party;
   return s.menu === 'off' ? null : s.menu;
 }
@@ -756,7 +759,7 @@ function renderSound() {
     '<div class="row"><b>Music</b><div class="seg"><button class="' + (S.music ? 'on' : '') + '" data-a="music">On</button><button class="' + (S.music ? '' : 'on') + '" data-a="music">Off</button></div>' +
     '<label class="vol">Music volume <input type="range" min="0" max="1" step=".05" data-snd="mv" value="' + s.mv + '"></label><label class="vol">Sound effects volume <input type="range" min="0" max="1" step=".05" data-snd="sv" value="' + s.sv + '"></label></div>' +
     (T('music') ? '<div class="row"><b>Where</b><div class="seg">' + [['menu','Menus'],['party','Party Mode'],['game','During games'],['sd','Sudden death']].map(m => '<button class="' + (MTAB === m[0] ? 'on' : '') + '" data-a="mtab" data-v="' + m[0] + '">' + m[1] + '</button>').join('') + '</div></div>' +
-      (MTAB === 'game' ? '<p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Plays quieter so you can hear each other. It turns off by itself in the song games.</p>' : '') + trk(MTAB, MTAB === 'menu' || MTAB === 'game') +
+      (MTAB === 'game' ? '<div class="row"><b>Song choice</b><div class="seg"><button class="' + (s.gameAuto !== false ? 'on' : '') + '" data-a="gameauto" data-v="1">Match each game</button><button class="' + (s.gameAuto === false ? 'on' : '') + '" data-a="gameauto" data-v="0">Always my pick below</button></div></div><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">' + (s.gameAuto !== false ? 'Each game gets a song that fits it, like a sneaky song for Imposter. Your pick below plays for any game without one. ' : '') + 'Plays quieter so you can hear each other. It turns off by itself in the song games.</p>' : '') + trk(MTAB, MTAB === 'menu' || MTAB === 'game') +
       '<p class="mut" style="font-size:.8em">Real songs are by Kevin MacLeod (incompetech.com), CC BY 4.0. The last five are the old made-in-code songs.</p>' : '') +
     (T('fx') ? '<div><h3>Sound effects</h3><p class="mut" style="margin:.1em 0 .4em;font-size:.8em">Tap a style to hear it and pick it.</p><div class="fxrows">' + Object.keys(FX).map(k => '<div class="fxr"><b>' + FX_NAMES[k] + '</b><div class="seg">' + Object.keys(FX_STYLES).map(st => '<button class="' + (s.fx[k] === st ? 'on' : '') + '" data-a="fxset" data-v="' + k + ':' + st + '">' + FX_STYLES[st] + '</button>').join('') + '</div></div>').join('') + '</div></div>' : '') +
     (T('crowd') ? '<div class="row"><b>Crowd reactions</b><div class="seg"><button class="' + (s.crowd !== false ? 'on' : '') + '" data-a="crowdset" data-v="1">On</button><button class="' + (s.crowd === false ? 'on' : '') + '" data-a="crowdset" data-v="0">Off</button></div></div>' +
@@ -1723,6 +1726,7 @@ function act(a, v, el) {
     case 'fxall': Object.keys(FX).forEach(k => SND().fx[k] = v); save(); unlockAudio(); playFx('fanfare'); break;
     case 'sndtab': SNDTAB = v; break;
     case 'mtab': MTAB = v; break;
+    case 'gameauto': SND().gameAuto = v === '1'; save(); break;
     case 'crowdset': SND().crowd = v === '1'; save(); break;
     case 'crowdtry': unlockAudio(); crowdAt = 0; crowd(v); return;
     case 'crowdstyle': SND().crowdStyle = v; save(); break;
