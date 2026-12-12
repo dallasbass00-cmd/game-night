@@ -1,7 +1,7 @@
 # Living Room Live: overnight project progress
 
-Last updated: 2026-12-12 02:10 ET (session 1 working)
-Status: IN PROGRESS
+Last updated: 2026-12-12 02:35 ET (session 1 finished)
+Status: FINISHED (REPORT.md written). Scheduled runs: nothing left to do without Dallas's answers to REPORT.md section G. Skip.
 
 ## Rules (from Dallas)
 - The live site is the main project (main branch, GitHub Pages). Don't touch the old Claude artifact.
@@ -20,15 +20,15 @@ Status: IN PROGRESS
 - index.html (CSS + script tags), app.js (everything), themes.js, data1-7.js (content), songs_all.js, sounds/ (audio), preview/ (redesign concepts and work in progress)
 
 ## Phases
-- [ ] 1. Audit the current site and code
+- [x] 1. Audit the current site and code
 - [x] 2. Full test (sandbox, fake phones: all games with and without phones plus a party run, 0 errors, practice saved nothing. Real iPhone test still needs Dallas.)
-- [ ] 3. Fix high-confidence problems (straight to live, small commits)
-- [ ] 4. Research (party games, design, sound)
+- [x] 3. Fix high-confidence problems (straight to live, small commits)
+- [x] 4. Research (party games, design, sound)
 - [x] 5. Sound design: new sound sets with previews, real music options, CREDITS.md
 - [x] 6. Visual redesign concepts: 3 clickable previews in /preview/concepts/
-- [ ] 7. Game content review and fixes, game improvements
-- [ ] 8. Retest everything
-- [ ] 9. Final report (REPORT.md in repo + summary message to Dallas)
+- [x] 7. Game content review and fixes, game improvements
+- [x] 8. Retest everything
+- [x] 9. Final report (REPORT.md in repo + summary message to Dallas)
 
 ## Where I stopped
 - CROWD SOUNDS (priority) done, first pass:
@@ -41,5 +41,5 @@ Status: IN PROGRESS
 - Full test rerun after crowd + music: 0 errors, practice saved nothing. Pushed to main.
 - SFX: new "TV studio" style (real bells, brass, CC0) in sounds/show/, option in Sound effects. Not made the default (Dallas decides). Preview page also covers SFX now. Fixed bug: long crowd takes threw (stop before start).
 - Redesign concepts DONE: preview/concepts/ (index, prime-time, tabletop, streamline), placeholder content only.
-- NEXT: content review (phase 7), retest, REPORT.md.
+- Content check: 1,546 items, 0 duplicates, nothing replaced. Retest: 4 full runs, 0 errors. REPORT.md written. DONE.
 - (old) music research (freepd CC0 / incompetech CC BY), SFX review, then redesign concepts (phase 6), content review, retest, REPORT.md.
